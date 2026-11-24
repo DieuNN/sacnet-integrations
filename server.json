@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "name": "vn.sacnet/sacnet",
+  "title": "Sắc Nét",
+  "description": "AI image generation, image editing and Blender rendering, billed per hour. OAuth or API key.",
+  "version": "1.0.0",
+  "websiteUrl": "https://sacnet.vn/developers",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://sacnet.vn/mcp"
+    }
+  ]
+}

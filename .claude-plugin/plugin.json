@@ -1,0 +1,8 @@
+{
+  "name": "sacnet",
+  "version": "0.1.0",
+  "description": "Tạo ảnh, sửa ảnh và render Blender bằng Sắc Nét ngay trong Claude Code. Đăng nhập OAuth, có 15 phút dùng thử mỗi công cụ.",
+  "author": { "name": "Sắc Nét" },
+  "homepage": "https://sacnet.vn/developers",
+  "keywords": ["image-generation", "image-editing", "blender", "render", "vietnamese"]
+}

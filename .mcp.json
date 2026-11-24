@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "sacnet": {
+      "type": "http",
+      "url": "https://sacnet.vn/mcp"
+    }
+  }
+}
