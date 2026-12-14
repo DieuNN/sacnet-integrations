@@ -14,7 +14,7 @@ const HELP = `sacnet — Sắc Nét từ dòng lệnh
 Cách dùng:
   sacnet login [--key snr_…] [--base-url URL]   Lưu API key (tạo ở trang tài khoản)
   sacnet logout                                 Xoá key đã lưu
-  sacnet gen "mô tả" [-n 1-4] [--size 1024x1024] [--seed N] [-o thư-mục]
+  sacnet gen "mô tả" [-n 1-4] [--size 1024x1024] [-o thư-mục]
   sacnet edit "mô tả" (--image tệp | --url https://…) [-o thư-mục]
   sacnet render scene.blend [--frames 1-24] [--size 1920x1080] [--samples 128]
                 [--output png|exr|mp4] [--tier rtx3090|rtx4090|rtx5090] [--yes] [-o thư-mục]
@@ -31,7 +31,6 @@ const OPTIONS = {
   "base-url": { type: "string" },
   n: { type: "string", short: "n" },
   size: { type: "string" },
-  seed: { type: "string" },
   negative: { type: "string" },
   out: { type: "string", short: "o" },
   image: { type: "string" },
@@ -146,7 +145,6 @@ async function main(argv) {
         prompt,
         ...size,
         count: int(values.n, "n") ?? 1,
-        ...(values.seed !== undefined ? { seed: int(values.seed, "seed") } : {}),
         ...(values.negative ? { negative: values.negative } : {}),
       });
       log(`Job ${job.id} đã vào hàng đợi…`);
@@ -165,7 +163,6 @@ async function main(argv) {
         prompt,
         ...(values.image ? { file: values.image } : {}),
         ...(values.url ? { imageUrl: values.url } : {}),
-        ...(values.seed !== undefined ? { seed: int(values.seed, "seed") } : {}),
       });
       log(`Job ${job.id} đã vào hàng đợi…`);
       job = await client.waitJob(job.id);

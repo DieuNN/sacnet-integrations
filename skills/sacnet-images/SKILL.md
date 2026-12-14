@@ -18,7 +18,7 @@ Các tool nằm trong MCP server `sacnet`. Nếu chưa có, bảo người dùng
    - Story, poster dọc: 832x1216.
 3. Gọi `generate_image` với `count` 2–4 khi người dùng muốn chọn, rồi đưa các
    `download_url` cho họ.
-4. Muốn biến thể của một ảnh ưng ý thì giữ nguyên `seed` và chỉnh prompt.
+4. Muốn biến thể của một ảnh ưng ý thì giữ prompt đó và chỉnh thêm từng chút.
 
 ## Sửa ảnh
 
