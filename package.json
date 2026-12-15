@@ -1,6 +1,7 @@
 {
   "name": "sacnet",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "CLI, SDK và cấu hình MCP cho Sắc Nét: tạo ảnh, sửa ảnh, render Blender bằng AI",
   "type": "module",
   "bin": { "sacnet": "bin/sacnet.mjs" },
