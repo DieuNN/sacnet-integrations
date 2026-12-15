@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { mkdtemp, readFile, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { parseFrames, parseSize } from "../bin/sacnet.mjs";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { main, parseFrames, parseSize } from "../bin/sacnet.mjs";
 import { appendCodexToml, connect, mergeJson } from "../src/connect.mjs";
+
+const run = promisify(execFile);
+const bin = fileURLToPath(new URL("../bin/sacnet.mjs", import.meta.url));
 
 test("parseSize / parseFrames", () => {
   assert.deepEqual(parseSize("1216x832"), { width: 1216, height: 832 });
@@ -13,6 +19,13 @@ test("parseSize / parseFrames", () => {
   assert.deepEqual(parseFrames("1-240"), { frameStart: 1, frameEnd: 240 });
   assert.deepEqual(parseFrames("5"), { frameStart: 5, frameEnd: 5 });
   assert.throws(() => parseFrames("10-2"));
+});
+
+test("help liệt kê lệnh còn hỗ trợ, lệnh lạ bị từ chối", async () => {
+  const { stdout } = await run(process.execPath, [bin, "--help"]);
+  assert.match(stdout, /sacnet gen/);
+  assert.match(stdout, /sacnet render/);
+  await assert.rejects(main(["khong-co-lenh-nay"]), /Không có lệnh/);
 });
 
 test("mergeJson giữ server khác, ghi đè sacnet cũ", () => {

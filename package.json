@@ -2,12 +2,12 @@
   "name": "sacnet",
   "version": "0.1.0",
   "license": "MIT",
-  "description": "CLI, SDK và cấu hình MCP cho Sắc Nét: tạo ảnh, sửa ảnh, render Blender bằng AI",
+  "description": "CLI, SDK và cấu hình MCP cho Sắc Nét: tạo ảnh và render Blender bằng AI",
   "type": "module",
   "bin": { "sacnet": "bin/sacnet.mjs" },
   "exports": { ".": "./src/client.mjs" },
   "files": ["bin", "src", "skills", ".claude-plugin", ".mcp.json", "server.json", "README.md"],
   "engines": { "node": ">=20" },
   "scripts": { "test": "node --test \"test/*.test.mjs\"" },
-  "keywords": ["mcp", "ai", "image-generation", "image-editing", "blender", "render", "cli"]
+  "keywords": ["mcp", "ai", "image-generation", "blender", "render", "cli"]
 }

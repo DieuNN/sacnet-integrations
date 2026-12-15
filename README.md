@@ -1,9 +1,16 @@
 # sacnet — CLI, SDK và cấu hình MCP cho Sắc Nét
 
-Tạo ảnh, sửa ảnh và render Blender bằng [Sắc Nét](https://sacnet.vn/developers), từ dòng
-lệnh, từ code Node, hoặc để trợ lý AI (Claude Code, Cursor, VS Code, Codex, Windsurf)
-tự gọi qua MCP. Giá 25.000đ/giờ cho mỗi công cụ. Tạo API key hoặc kết nối trợ lý AI lần
-đầu được 15 phút dùng thử cho mỗi công cụ.
+Tạo ảnh và render Blender bằng [Sắc Nét](https://sacnet.vn/developers), từ dòng lệnh, từ
+code Node, hoặc để trợ lý AI (Claude Code, Cursor, VS Code, Codex, Windsurf) tự gọi qua
+MCP.
+
+Giá: **Tạo ảnh** 25.000đ/giờ (lên tới 600 ảnh/giờ khi chạy hàng loạt) và **Ảnh Pro**
+35.000đ/giờ (một giờ làm cả tạo, sửa/ghép tới 4 ảnh và nâng lên 16MP); **Video** và
+**Render** tính riêng. Không giới hạn số ảnh trong giờ, không watermark. Tài khoản mới có
+30 phút dùng thử Tạo ảnh, 30 phút Ảnh Pro và 900 giây render.
+
+Repo này lo Tạo ảnh và Render. Ảnh Pro làm trên web, ở trang
+[sacnet.vn/pro](https://sacnet.vn/pro).
 
 > Gói `sacnet` **chưa được phát hành lên npm**. Trước khi phát hành, chạy từ thư mục
 > này: `node bin/sacnet.mjs …` hoặc `npm link`.
@@ -28,8 +35,6 @@ npx sacnet connect windsurf   # ghi ~/.codeium/windsurf/mcp_config.json, cần S
 ```bash
 sacnet login                                   # dán API key snr_… (tạo ở trang tài khoản)
 sacnet gen "con mèo phi hành gia, tranh màu nước" -n 2 --size 1216x832 -o out/
-sacnet edit "đổi nền thành bãi biển" --image anh.jpg -o out/
-sacnet edit "đổi nền thành bãi biển" --url https://example.com/anh.jpg
 sacnet render canh.blend --frames 1-48 --output mp4      # hiện phương án, hỏi trước khi render
 sacnet status <job-id> [--render]
 sacnet share <job-id>                          # tạo trang công khai /s/…

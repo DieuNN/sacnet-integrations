@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// CLI Sắc Nét: tạo ảnh, sửa ảnh, render Blender, cài MCP cho trợ lý AI.
+// CLI Sắc Nét: tạo ảnh, render Blender, cài MCP cho trợ lý AI.
 
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -15,7 +15,6 @@ Cách dùng:
   sacnet login [--key snr_…] [--base-url URL]   Lưu API key (tạo ở trang tài khoản)
   sacnet logout                                 Xoá key đã lưu
   sacnet gen "mô tả" [-n 1-4] [--size 1024x1024] [-o thư-mục]
-  sacnet edit "mô tả" (--image tệp | --url https://…) [-o thư-mục]
   sacnet render scene.blend [--frames 1-24] [--size 1920x1080] [--samples 128]
                 [--output png|exr|mp4] [--tier rtx3090|rtx4090|rtx5090] [--yes] [-o thư-mục]
   sacnet status <job-id> [--render]
@@ -26,6 +25,16 @@ Cách dùng:
 Tuỳ chọn chung: --json (in JSON), --base-url URL. Biến môi trường: SACNET_API_KEY, SACNET_BASE_URL.
 `;
 
+// Nhãn cho từng `kind` mà `GET /api/me/quota` trả trong `usage`: gen, render,
+// video, video_pro, image_pro. Kind lạ thì in nguyên tên.
+const USAGE_NAMES = {
+  gen: "Tạo ảnh",
+  image_pro: "Ảnh Pro",
+  video: "Tạo video",
+  video_pro: "Tạo video Pro",
+  render: "Render",
+};
+
 const OPTIONS = {
   key: { type: "string" },
   "base-url": { type: "string" },
@@ -33,8 +42,6 @@ const OPTIONS = {
   size: { type: "string" },
   negative: { type: "string" },
   out: { type: "string", short: "o" },
-  image: { type: "string" },
-  url: { type: "string" },
   frames: { type: "string" },
   samples: { type: "string" },
   output: { type: "string" },
@@ -155,23 +162,6 @@ async function main(argv) {
       return;
     }
 
-    case "edit": {
-      const prompt = rest.join(" ").trim();
-      if (!prompt) throw new Error('Thiếu mô tả thay đổi. Ví dụ: sacnet edit "đổi nền thành biển" --image anh.jpg');
-      const client = makeClient(cfg);
-      let job = await client.edit({
-        prompt,
-        ...(values.image ? { file: values.image } : {}),
-        ...(values.url ? { imageUrl: values.url } : {}),
-      });
-      log(`Job ${job.id} đã vào hàng đợi…`);
-      job = await client.waitJob(job.id);
-      if (job.status !== "succeeded") throw new Error(`Job ${job.status}: ${job.error ?? "không có ảnh"}`);
-      const saved = await downloadAll(client, job.files, out, `sacnet-edit-${job.id.slice(0, 8)}`);
-      print(saved.map((p) => `Đã lưu ${p}`).join("\n"), { job, saved });
-      return;
-    }
-
     case "render": {
       const file = rest[0];
       if (!file) throw new Error("Thiếu tệp .blend. Ví dụ: sacnet render canh.blend --frames 1-24");
@@ -233,7 +223,7 @@ async function main(argv) {
     case "quota": {
       const q = await makeClient(cfg).quota();
       const lines = q.usage.map((u) => {
-        const name = { gen: "Tạo ảnh", edit: "Sửa ảnh", render: "Render" }[u.kind];
+        const name = USAGE_NAMES[u.kind] ?? u.kind;
         const state = u.active ? `đang chạy tới ${new Date(u.windowEndsAt).toLocaleString("vi-VN")}` : u.pending ? "chờ kích hoạt" : "chưa có";
         const used = u.limit !== null ? ` · đã dùng ${u.used}/${u.limit}` : "";
         return `${name}: ${state}${used}${u.source === "trial" ? " (dùng thử)" : ""}`;

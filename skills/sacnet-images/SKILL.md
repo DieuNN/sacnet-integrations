@@ -1,6 +1,6 @@
 ---
 name: sacnet-images
-description: Tạo và sửa ảnh bằng Sắc Nét (MCP server "sacnet") cho ảnh sản phẩm, banner, ảnh mạng xã hội, đổi nền ảnh có sẵn. Dùng khi người dùng muốn tạo ảnh từ mô tả hoặc sửa một ảnh cụ thể.
+description: Tạo ảnh bằng Sắc Nét (MCP server "sacnet") cho ảnh sản phẩm, banner, ảnh mạng xã hội. Dùng khi người dùng muốn tạo ảnh từ mô tả.
 ---
 
 # Ảnh với Sắc Nét
@@ -20,18 +20,15 @@ Các tool nằm trong MCP server `sacnet`. Nếu chưa có, bảo người dùng
    `download_url` cho họ.
 4. Muốn biến thể của một ảnh ưng ý thì giữ prompt đó và chỉnh thêm từng chút.
 
-## Sửa ảnh
-
-- Ảnh có link https công khai: dùng `edit_image` với `image_url`.
-- Ảnh trên máy người dùng: gọi `create_upload_link(purpose="edit_image")`, đưa link cho
-  họ, đợi họ báo đã tải xong rồi gọi `edit_image` với `upload_id`.
-- Mô tả thay đổi ngắn gọn và cụ thể ("đổi nền thành bãi biển lúc hoàng hôn, giữ
-  nguyên người"). Khuôn mặt được giữ.
-
 ## Tiền
 
-- Mỗi công cụ tính 25.000đ/giờ (tạo ảnh tối đa 1.500 ảnh/giờ, sửa ảnh không giới hạn).
-  Tài khoản mới có 15 phút dùng thử mỗi công cụ.
+- **Tạo ảnh**: 25.000đ/giờ, lên tới 600 ảnh/giờ khi chạy hàng loạt; không giới hạn số
+  ảnh trong giờ, không watermark.
+- **Ảnh Pro**: 35.000đ/giờ, một giờ làm cả tạo, sửa/ghép tới 4 ảnh và nâng lên 16MP.
+  Ảnh Pro làm trên web ở `/pro`, MCP không có tool cho gói này: đưa
+  https://sacnet.vn/pro cho người dùng.
+- **Video** và **Render** tính riêng. Tài khoản mới có 30 phút dùng thử Tạo ảnh, 30
+  phút Ảnh Pro và 900 giây render.
 - Gọi `account` để xem còn bao nhiêu thời gian.
 - Gặp lỗi `action: "buy_hour"`: dừng, đưa `actionUrl` cho người dùng. Không bao giờ tự
   mua hay thanh toán.

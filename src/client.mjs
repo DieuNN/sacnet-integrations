@@ -92,23 +92,6 @@ export class SacNet {
     return job;
   }
 
-  /** Sửa ảnh từ `imageUrl` (https công khai) hoặc `file` (đường dẫn trên máy). */
-  async edit({ prompt, imageUrl, file }, { idempotencyKey = randomUUID() } = {}) {
-    if (Boolean(imageUrl) === Boolean(file)) throw new Error("Cần đúng một trong hai: imageUrl hoặc file.");
-    if (imageUrl) {
-      const { job } = await this.request("POST", "/api/jobs/edit", {
-        json: { imageUrl, prompt },
-        idempotencyKey,
-      });
-      return job;
-    }
-    const form = new FormData();
-    form.set("prompt", prompt);
-    form.set("image", await openAsBlob(file), basename(file));
-    const { job } = await this.request("POST", "/api/jobs/edit", { form, idempotencyKey });
-    return job;
-  }
-
   async getJob(id) {
     return (await this.request("GET", `/api/jobs/${id}`)).job;
   }
