@@ -25,7 +25,23 @@ before(async () => {
       genCalls += 1;
       // Lần đầu bị giới hạn tốc độ: client có Idempotency-Key nên được gửi lại.
       if (genCalls === 1) return send(429, { error: { code: "RATE_LIMITED", message: "chậm lại", retryable: true, action: "wait", retryAfter: 0 } });
-      return send(202, { job: { id: "j1", status: "queued", files: [] } });
+      const parsed = JSON.parse(body || "{}");
+      if (parsed.prompt === "hết ví") {
+        return send(402, {
+          error: {
+            code: "INSUFFICIENT_CREDIT",
+            message: "Ví không đủ credit",
+            retryable: false,
+            action: "buy_credit",
+            actionUrl: "/shop#nap-credit",
+          },
+        });
+      }
+      return send(202, {
+        job: { id: "j1", status: "queued", files: [] },
+        billing: parsed.billing === "credit" ? "credit" : "pass",
+        credits: parsed.billing === "credit" ? 0.25 : 0,
+      });
     }
     if (req.url === "/api/jobs/j1") {
       polls += 1;
@@ -42,6 +58,9 @@ before(async () => {
     }
     if (req.url === "/api/me/quota") {
       return send(402, { error: { code: "NO_ACTIVE_PASS", message: "hết giờ", retryable: false, action: "buy_hour", actionUrl: "/pricing" } });
+    }
+    if (req.url === "/api/credits/balance") {
+      return send(200, { credits: 12.75 });
     }
     send(404, { error: { code: "NOT_FOUND", message: "không có", retryable: false } });
   });
@@ -83,6 +102,32 @@ test("lỗi buy_hour có actionUrl tuyệt đối, không retry", async () => {
     assert.equal(err.retryable, false);
     return true;
   });
+});
+
+test("generateWithBilling gửi billing=credit và trả billing/credits; creditsBalance đọc Ví", async () => {
+  const client = new SacNet({ apiKey: "snr_test", baseUrl: base });
+  const res = await client.generateWithBilling({ prompt: "mèo", count: 1, billing: "credit" });
+  assert.equal(res.job.id, "j1");
+  assert.equal(res.billing, "credit");
+  assert.equal(res.credits, 0.25);
+  const last = seen.filter((s) => s.url === "/api/jobs/gen").at(-1);
+  assert.deepEqual(JSON.parse(last.body), { prompt: "mèo", count: 1, billing: "credit" });
+  assert.deepEqual(await client.creditsBalance(), { credits: 12.75 });
+});
+
+test("lỗi INSUFFICIENT_CREDIT có action buy_credit và actionUrl tuyệt đối tới trang nạp Ví", async () => {
+  const client = new SacNet({ apiKey: "snr_test", baseUrl: base });
+  await assert.rejects(
+    client.generateWithBilling({ prompt: "hết ví", billing: "credit" }),
+    (err) => {
+      assert.ok(err instanceof SacNetError);
+      assert.equal(err.code, "INSUFFICIENT_CREDIT");
+      assert.equal(err.action, "buy_credit");
+      assert.equal(err.actionUrl, `${base}/shop#nap-credit`);
+      assert.equal(err.retryable, false);
+      return true;
+    },
+  );
 });
 
 test("thiếu key thì báo ngay", () => {
