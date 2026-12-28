@@ -26,6 +26,7 @@ test("help liệt kê lệnh còn hỗ trợ, lệnh lạ bị từ chối", asy
   const { stdout } = await run(process.execPath, [bin, "--help"]);
   assert.match(stdout, /sacnet gen/);
   assert.match(stdout, /sacnet render/);
+  assert.match(stdout, /sacnet estimate/);
   assert.match(stdout, /sacnet balance/);
   assert.match(stdout, /--credit/);
   await assert.rejects(main(["khong-co-lenh-nay"]), /Không có lệnh/);
@@ -106,3 +107,105 @@ test("connect ghi đúng tệp cho từng app, không nhúng key", async () => {
 
   await assert.rejects(connect("notepad", { baseUrl: base, home, cwd }), /Chưa hỗ trợ/);
 });
+
+const SCENE = "3f2b8c1e-5a4d-4e6f-8a9b-0c1d2e3f4a5b";
+
+/** Server render giả, ghi lại mọi request; `runCli` chạy CLI thật với stdin tuỳ chọn. */
+async function withRenderServer(fn) {
+  const seen = [];
+  const server = createServer(async (req, res) => {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const body = Buffer.concat(chunks).toString();
+    seen.push({ method: req.method, url: req.url, body });
+    const send = (status, data) => {
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end(JSON.stringify(data));
+    };
+    if (req.url === "/api/render/scenes") return send(201, { scene: { id: SCENE, name: "canh.blend" } });
+    if (req.url === "/api/render/estimate") {
+      const option = (tier, card, vramGb, renderSeconds, vnd, remainingSeconds, low = {}) => ({ tier, card, vramGb, renderSeconds, vnd, ...low, credit: { remainingSeconds } });
+      return send(200, {
+        engine: "cycles",
+        engineWarning: null,
+        options: [option("rtx3090", "RTX 3090", 24, 90, 750, 600), option("rtx4090", "RTX 4090", 24, 50, 486, 1200), option("rtx5090", "RTX 5090", 32, 917, 10189, 1741, { renderSecondsLow: 165, vndLow: 1834 })],
+        credit: { active: true, remainingSeconds: 1800 },
+      });
+    }
+    if (req.url === "/api/render/jobs") return send(202, { job: { id: "r1", status: "queued", files: [] } });
+    if (req.url === "/api/render/jobs/r1") {
+      return send(200, { job: { id: "r1", status: "succeeded", files: [{ name: "0001.png", downloadUrl: "/f/0001.png" }] } });
+    }
+    if (req.url === "/f/0001.png") return res.end("PNGDATA");
+    send(404, { error: { code: "NOT_FOUND", message: "không có", retryable: false } });
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const dir = await mkdtemp(join(tmpdir(), "sacnet-render-"));
+  const blend = join(dir, "canh.blend");
+  await writeFile(blend, "BLENDER");
+  const env = { ...process.env, SACNET_API_KEY: "snr_test", SACNET_BASE_URL: `http://127.0.0.1:${server.address().port}` };
+  const runCli = async (args, stdin = "") => {
+    const p = run(process.execPath, [bin, ...args], { env, timeout: 15_000 });
+    p.child.stdin.end(stdin);
+    return p.then(({ stdout, stderr }) => ({ code: 0, stdout, stderr }), (e) => ({ code: e.code, stdout: e.stdout, stderr: e.stderr }));
+  };
+  const count = (url) => seen.filter((s) => s.method === "POST" && s.url === url).length;
+  try {
+    await fn({ runCli, seen, count, blend, dir });
+  } finally {
+    server.close();
+  }
+}
+
+test("sacnet estimate in giá và số dư từng card, không tạo job", () =>
+  withRenderServer(async ({ runCli, seen, count, blend }) => {
+    const r = await runCli(["estimate", blend, "--frames", "1-4", "--size", "1080x1080"]);
+    assert.equal(r.code, 0, r.stderr);
+    assert.match(r.stdout, /rtx4090\s+RTX 4090 24GB\s+~50 giây render\s+486đ\s+còn 1200 giây/);
+    assert.match(r.stdout, /RTX 5090 32GB\s+165–917 giây render\s+1\.834–10\.189đ\s+còn 1741 giây/);
+    assert.match(r.stdout, /Chỉ trừ theo giây render thật/);
+    assert.match(r.stdout, new RegExp(SCENE));
+    assert.equal(count("/api/render/jobs"), 0);
+    const { params } = JSON.parse(seen.find((s) => s.url === "/api/render/estimate").body);
+    assert.deepEqual(params, { frameStart: 1, frameEnd: 4, width: 1080, height: 1080, samples: 128, output: "png", fps: 24 });
+
+    const json = await runCli(["estimate", SCENE, "--json"]);
+    const data = JSON.parse(json.stdout);
+    assert.equal(data.sceneId, SCENE);
+    assert.equal(data.options.length, 3);
+    assert.equal(count("/api/render/scenes"), 1, "scene-id không được tải tệp lên lại");
+    assert.equal(count("/api/render/jobs"), 0);
+  }));
+
+test("sacnet render nhận scene-id: không tải lại tệp, render đúng card rồi tải kết quả", () =>
+  withRenderServer(async ({ runCli, seen, count, dir }) => {
+    const r = await runCli(["render", SCENE, "--tier", "rtx4090", "--yes", "-o", dir]);
+    assert.equal(r.code, 0, r.stderr);
+    assert.equal(count("/api/render/scenes"), 0);
+    const job = JSON.parse(seen.find((s) => s.url === "/api/render/jobs").body);
+    assert.equal(job.sceneId, SCENE);
+    assert.equal(job.tier, "rtx4090");
+    assert.equal(await readFile(join(dir, "0001.png"), "utf8"), "PNGDATA");
+  }));
+
+test("sacnet render thiếu --yes: stdin đóng thì báo lỗi, trả lời y thì render, n thì huỷ", () =>
+  withRenderServer(async ({ runCli, count, dir }) => {
+    const closed = await runCli(["render", SCENE]);
+    assert.equal(closed.code, 1);
+    assert.match(closed.stderr, /--yes/);
+    const no = await runCli(["render", SCENE], "n\n");
+    assert.equal(no.code, 0);
+    assert.match(no.stdout, /Đã huỷ/);
+    assert.equal(count("/api/render/jobs"), 0);
+    const yes = await runCli(["render", SCENE, "-o", dir], "y\n");
+    assert.equal(yes.code, 0, yes.stderr);
+    assert.equal(count("/api/render/jobs"), 1);
+  }));
+
+test("sacnet estimate thiếu tệp thì báo cách dùng", () =>
+  withRenderServer(async ({ runCli, seen }) => {
+    const r = await runCli(["estimate"]);
+    assert.equal(r.code, 1);
+    assert.match(r.stderr, /Thiếu tệp \.blend/);
+    assert.equal(seen.length, 0);
+  }));

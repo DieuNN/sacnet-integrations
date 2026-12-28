@@ -15,7 +15,9 @@ Cách dùng:
   sacnet login [--key snr_…] [--base-url URL]   Lưu API key (tạo ở trang tài khoản)
   sacnet logout                                 Xoá key đã lưu
   sacnet gen "mô tả" [-n 1-4] [--size 1024x1024] [--credit] [-o thư-mục]
-  sacnet render scene.blend [--frames 1-24] [--size 1920x1080] [--samples 128]
+  sacnet estimate <scene.blend|scene-id> [--frames 1-24] [--size 1920x1080] [--samples 128]
+                [--output png|exr|mp4]          Chỉ xem giá, không render, không tốn giây
+  sacnet render <scene.blend|scene-id> [--frames 1-24] [--size 1920x1080] [--samples 128]
                 [--output png|exr|mp4] [--tier rtx3090|rtx4090|rtx5090] [--yes] [-o thư-mục]
   sacnet status <job-id> [--render]
   sacnet share <job-id> [--index 0]
@@ -82,13 +84,54 @@ function int(value, name) {
   return n;
 }
 
+/** Hỏi một dòng. stdin đóng mà chưa có câu trả lời (script, trợ lý AI) thì trả `null`. */
 async function ask(question) {
   const rl = createInterface({ input: process.stdin, output: process.stderr });
+  const closed = new Promise((resolve) => rl.once("close", () => resolve(null)));
   try {
-    return (await rl.question(question)).trim();
+    const answer = await Promise.race([rl.question(question), closed]);
+    return answer === null ? null : answer.trim();
   } finally {
     rl.close();
   }
+}
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Tải scene lên (hoặc dùng lại scene-id đã có) rồi lấy giá cho mọi card. */
+async function prepareRender(client, target, values, command) {
+  if (!target) throw new Error(`Thiếu tệp .blend. Ví dụ: sacnet ${command} canh.blend --frames 1-24`);
+  const params = {
+    ...parseFrames(values.frames),
+    ...parseSize(values.size, { width: 1920, height: 1080 }),
+    samples: int(values.samples, "samples") ?? 128,
+    output: values.output ?? "png",
+    fps: int(values.fps, "fps") ?? 24,
+  };
+  let sceneId = target;
+  if (!UUID.test(target)) {
+    log("Đang tải scene lên…");
+    sceneId = (await client.uploadScene(target)).id;
+  }
+  return { sceneId, params, est: await client.estimate(sceneId, params) };
+}
+
+function estimateLines({ est }) {
+  const lines = ["Phương án:"];
+  for (const o of est.options) {
+    // Giây render gắn với card đã mua, nên số dư phải xem theo từng card.
+    const left = o.credit ? `  còn ${o.credit.remainingSeconds} giây` : "";
+    const range = o.renderSecondsLow < o.renderSeconds;
+    const seconds = range ? `${o.renderSecondsLow}–${o.renderSeconds}` : `~${o.renderSeconds}`;
+    const vnd = `${range ? `${o.vndLow.toLocaleString("vi-VN")}–` : ""}${o.vnd.toLocaleString("vi-VN")}đ`;
+    lines.push(`  ${o.tier.padEnd(8)} ${o.card} ${o.vramGb}GB  ${seconds} giây render  ${vnd}${left}`);
+  }
+  if (est.options.some((o) => o.renderSecondsLow < o.renderSeconds)) {
+    lines.push("Scene chưa render lần nào nên là khoảng từ scene nhẹ tới scene nặng; scene rất nặng có thể vượt. Chỉ trừ theo giây render thật.");
+  }
+  if (!est.options.some((o) => o.credit)) lines.push(`Còn lại: ${est.credit.remainingSeconds} giây render.`);
+  if (est.engineWarning) lines.push(`Lưu ý: ${est.engineWarning.message}`);
+  return lines;
 }
 
 function makeClient(cfg) {
@@ -137,7 +180,7 @@ async function main(argv) {
 
   switch (command) {
     case "login": {
-      const key = values.key ?? (await ask("Dán API key (snr_…): "));
+      const key = values.key ?? (await ask("Dán API key (snr_…): ")) ?? "";
       if (!key.startsWith("snr_")) throw new Error("API key phải bắt đầu bằng snr_.");
       const quota = await new SacNet({ apiKey: key, baseUrl: cfg.baseUrl }).quota();
       const path = await saveConfig({ apiKey: key, baseUrl: cfg.baseUrl });
@@ -179,36 +222,39 @@ async function main(argv) {
       return;
     }
 
-    case "render": {
-      const file = rest[0];
-      if (!file) throw new Error("Thiếu tệp .blend. Ví dụ: sacnet render canh.blend --frames 1-24");
+    case "estimate": {
       const client = makeClient(cfg);
-      log("Đang tải scene lên…");
-      const scene = await client.uploadScene(file);
-      const params = {
-        ...parseFrames(values.frames),
-        ...parseSize(values.size, { width: 1920, height: 1080 }),
-        samples: int(values.samples, "samples") ?? 128,
-        output: values.output ?? "png",
-        fps: int(values.fps, "fps") ?? 24,
-      };
-      const est = await client.estimate(scene.id, params);
-      log("Phương án:");
-      for (const o of est.options) {
-        log(`  ${o.tier.padEnd(8)} ${o.card} ${o.vramGb}GB  ~${o.renderSeconds} giây render  ${o.vnd.toLocaleString("vi-VN")}đ`);
-      }
-      log(`Còn lại: ${est.credit.remainingSeconds} giây render.`);
+      const quote = await prepareRender(client, rest[0], values, "estimate");
+      const lines = [
+        ...estimateLines(quote),
+        `Scene: ${quote.sceneId}`,
+        "Chưa render, chưa tốn giây nào. Muốn render: sacnet render <scene-id> --tier <card> --yes, kèm đúng các tuỳ chọn vừa dùng.",
+      ];
+      print(lines.join("\n"), { sceneId: quote.sceneId, params: quote.params, ...quote.est });
+      return;
+    }
+
+    case "render": {
+      const client = makeClient(cfg);
+      const quote = await prepareRender(client, rest[0], values, "render");
+      const { sceneId, params, est } = quote;
+      for (const line of estimateLines(quote)) log(line);
       const tier = values.tier ?? est.options[0].tier;
       const chosen = est.options.find((o) => o.tier === tier);
       if (!chosen) throw new Error(`--tier "${tier}" không có trong phương án.`);
       if (!values.yes) {
         const answer = await ask(`Render bằng ${chosen.card} (~${chosen.renderSeconds} giây render)? [y/N] `);
+        if (answer === null) {
+          throw new Error(
+            `Chưa render vì không có ai trả lời. Đồng ý giá trên thì chạy: sacnet render ${sceneId} --tier ${tier} --yes, kèm đúng các tuỳ chọn vừa dùng.`,
+          );
+        }
         if (!/^y(es)?$/i.test(answer)) {
           print("Đã huỷ, chưa tốn giây render nào.", { canceled: true });
           return;
         }
       }
-      let job = await client.render(scene.id, tier, params);
+      let job = await client.render(sceneId, tier, params);
       log(`Render ${job.id} đã vào hàng đợi…`);
       job = await client.waitRender(job.id, {
         onUpdate: (j) => j.progress && log(`  ${j.progress.framesDone}/${j.progress.framesTotal} frame`),

@@ -31,6 +31,7 @@ npx @dieunn/sacnet connect windsurf   # ghi ~/.codeium/windsurf/mcp_config.json,
 sacnet login                                   # dán API key snr_… (tạo ở trang tài khoản)
 sacnet gen "con mèo phi hành gia, tranh màu nước" -n 2 --size 1216x832 -o out/
 sacnet gen "banner cà phê tông ấm" --credit    # trả bằng Ví credit (1 credit/ảnh)
+sacnet estimate canh.blend --frames 1-48 --output mp4    # chỉ xem giá từng card, không render, không tốn giây
 sacnet render canh.blend --frames 1-48 --output mp4      # hiện phương án, hỏi trước khi render
 sacnet status <job-id> [--render]
 sacnet share <job-id>                          # tạo trang công khai /s/…
@@ -41,6 +42,10 @@ sacnet balance                                 # số dư Ví credit dùng chung
 - Key được lưu ở `~/.config/sacnet/config.json` (quyền 600).
 - Biến môi trường `SACNET_API_KEY` và `SACNET_BASE_URL` thắng tệp cấu hình.
 - `--json` in kết quả dạng JSON cho script.
+- `sacnet estimate` in kèm scene-id. Đưa scene-id đó cho `sacnet render <scene-id> --tier <card>`
+  để khỏi tải tệp lên lần nữa; nhớ ghi lại đúng `--frames`, `--size`, `--samples`, `--output` đã xem giá.
+- `sacnet render` hỏi trước khi render. Script và trợ lý AI không trả lời được câu hỏi này: lệnh báo
+  lỗi và không render. Hãy chạy `sacnet estimate`, để người dùng đồng ý giá, rồi thêm `--yes`.
 - `--credit` chỉ có tác dụng khi tài khoản đã mua giờ nhưng giờ chưa kích hoạt: chọn trả
   riêng lượt này bằng Ví. Không có giờ thì server tự trừ Ví nếu đủ; giờ đang chạy luôn
   được trừ trước và `--credit` bị từ chối.
