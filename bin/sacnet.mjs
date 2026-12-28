@@ -14,12 +14,13 @@ const HELP = `sacnet — Sắc Nét từ dòng lệnh
 Cách dùng:
   sacnet login [--key snr_…] [--base-url URL]   Lưu API key (tạo ở trang tài khoản)
   sacnet logout                                 Xoá key đã lưu
-  sacnet gen "mô tả" [-n 1-4] [--size 1024x1024] [-o thư-mục]
+  sacnet gen "mô tả" [-n 1-4] [--size 1024x1024] [--credit] [-o thư-mục]
   sacnet render scene.blend [--frames 1-24] [--size 1920x1080] [--samples 128]
                 [--output png|exr|mp4] [--tier rtx3090|rtx4090|rtx5090] [--yes] [-o thư-mục]
   sacnet status <job-id> [--render]
   sacnet share <job-id> [--index 0]
   sacnet quota
+  sacnet balance                                Xem số dư Ví credit dùng chung
   sacnet connect <${APPS.join("|")}> [--dry-run]
 
 Tuỳ chọn chung: --json (in JSON), --base-url URL. Biến môi trường: SACNET_API_KEY, SACNET_BASE_URL.
@@ -41,6 +42,7 @@ const OPTIONS = {
   n: { type: "string", short: "n" },
   size: { type: "string" },
   negative: { type: "string" },
+  credit: { type: "boolean" },
   out: { type: "string", short: "o" },
   frames: { type: "string" },
   samples: { type: "string" },
@@ -111,6 +113,10 @@ function log(...args) {
   console.error(...args);
 }
 
+function formatCredit(value) {
+  return String(Number(Number(value).toFixed(2))).replace(".", ",");
+}
+
 async function main(argv) {
   const { values, positionals } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true });
   const [command, ...rest] = positionals;
@@ -148,17 +154,28 @@ async function main(argv) {
       if (!prompt) throw new Error('Thiếu mô tả. Ví dụ: sacnet gen "con mèo phi hành gia"');
       const client = makeClient(cfg);
       const size = parseSize(values.size, { width: 1024, height: 1024 });
-      let job = await client.generate({
+      const { job: created, billing, credits } = await client.generateWithBilling({
         prompt,
         ...size,
         count: int(values.n, "n") ?? 1,
         ...(values.negative ? { negative: values.negative } : {}),
+        ...(values.credit ? { billing: "credit" } : {}),
       });
-      log(`Job ${job.id} đã vào hàng đợi…`);
+      let job = created;
+      if (billing === "credit") {
+        log(`Đã trừ ${formatCredit(credits)} credit từ Ví. Job ${job.id} đã vào hàng đợi…`);
+      } else {
+        log(`Job ${job.id} đã vào hàng đợi…`);
+      }
       job = await client.waitJob(job.id);
       if (job.status !== "succeeded") throw new Error(`Job ${job.status}: ${job.error ?? "không có ảnh"}`);
       const saved = await downloadAll(client, job.files, out, `sacnet-${job.id.slice(0, 8)}`);
-      print(saved.map((p) => `Đã lưu ${p}`).join("\n"), { job, saved });
+      print(saved.map((p) => `Đã lưu ${p}`).join("\n"), {
+        job,
+        saved,
+        ...(billing ? { billing } : {}),
+        ...(typeof credits === "number" ? { credits } : {}),
+      });
       return;
     }
 
@@ -229,6 +246,12 @@ async function main(argv) {
         return `${name}: ${state}${used}${u.source === "trial" ? " (dùng thử)" : ""}`;
       });
       print(`${lines.join("\n")}\nMua giờ: ${cfg.baseUrl}${q.buyUrl}`, q);
+      return;
+    }
+
+    case "balance": {
+      const { credits } = await makeClient(cfg).creditsBalance();
+      print(`Ví: ${formatCredit(credits)} credit`, { credits });
       return;
     }
 

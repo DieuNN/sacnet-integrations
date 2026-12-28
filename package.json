@@ -1,13 +1,46 @@
 {
-  "name": "sacnet",
-  "version": "0.1.0",
+  "name": "@dieunn/sacnet",
+  "version": "0.1.1",
   "license": "MIT",
   "description": "CLI, SDK và cấu hình MCP cho Sắc Nét: tạo ảnh và render Blender bằng AI",
+  "homepage": "https://github.com/DieuNN/sacnet-integrations#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DieuNN/sacnet-integrations.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DieuNN/sacnet-integrations/issues"
+  },
+  "author": "Sắc Nét",
   "type": "module",
-  "bin": { "sacnet": "bin/sacnet.mjs" },
-  "exports": { ".": "./src/client.mjs" },
-  "files": ["bin", "src", "skills", ".claude-plugin", ".mcp.json", "server.json", "README.md"],
-  "engines": { "node": ">=20" },
-  "scripts": { "test": "node --test \"test/*.test.mjs\"" },
-  "keywords": ["mcp", "ai", "image-generation", "blender", "render", "cli"]
+  "bin": {
+    "sacnet": "bin/sacnet.mjs"
+  },
+  "exports": {
+    ".": "./src/client.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skills",
+    ".claude-plugin",
+    ".mcp.json",
+    "server.json",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "prepublishOnly": "npm test"
+  },
+  "keywords": [
+    "mcp",
+    "ai",
+    "image-generation",
+    "blender",
+    "render",
+    "cli"
+  ]
 }

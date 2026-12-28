@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { createServer } from "node:http";
 import { mkdtemp, readFile, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,7 +26,30 @@ test("help liệt kê lệnh còn hỗ trợ, lệnh lạ bị từ chối", asy
   const { stdout } = await run(process.execPath, [bin, "--help"]);
   assert.match(stdout, /sacnet gen/);
   assert.match(stdout, /sacnet render/);
+  assert.match(stdout, /sacnet balance/);
+  assert.match(stdout, /--credit/);
   await assert.rejects(main(["khong-co-lenh-nay"]), /Không có lệnh/);
+});
+
+test("sacnet balance in số dư Ví credit", async () => {
+  const server = createServer((req, res) => {
+    if (req.url === "/api/credits/balance" && req.headers.authorization === "Bearer snr_test") {
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(JSON.stringify({ credits: 12.75 }));
+    }
+    res.writeHead(401, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: { code: "UNAUTHORIZED", message: "thiếu key", retryable: false } }));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const { stdout } = await run(process.execPath, [bin, "balance"], {
+      env: { ...process.env, SACNET_API_KEY: "snr_test", SACNET_BASE_URL: base },
+    });
+    assert.match(stdout, /Ví: 12,75 credit/);
+  } finally {
+    server.close();
+  }
 });
 
 test("mergeJson giữ server khác, ghi đè sacnet cũ", () => {

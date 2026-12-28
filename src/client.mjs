@@ -86,10 +86,24 @@ export class SacNet {
 
   // ------------------------------------------------------------------ ảnh
 
-  /** Tạo ảnh. `input`: { prompt, width?, height?, count?, negative? }. */
-  async generate(input, { idempotencyKey = randomUUID() } = {}) {
-    const { job } = await this.request("POST", "/api/jobs/gen", { json: input, idempotencyKey });
-    return job;
+  /**
+   * Tạo ảnh và trả đủ phản hồi `{ job, billing, credits }`.
+   * `input`: { prompt, width?, height?, count?, negative?, billing? }.
+   * `billing: "credit"` chỉ dùng khi khách có giờ đã mua nhưng chưa kích hoạt và chọn trả
+   * lượt này bằng Ví credit; giờ đang chạy luôn thắng.
+   */
+  async generateWithBilling(input, { idempotencyKey = randomUUID() } = {}) {
+    return this.request("POST", "/api/jobs/gen", { json: input, idempotencyKey });
+  }
+
+  /** Tạo ảnh và trả về job (giữ tương thích cũ). */
+  async generate(input, opts) {
+    return (await this.generateWithBilling(input, opts)).job;
+  }
+
+  /** Số dư Ví credit dùng chung: `{ credits }`. */
+  async creditsBalance() {
+    return this.request("GET", "/api/credits/balance");
   }
 
   async getJob(id) {

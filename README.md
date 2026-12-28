@@ -4,25 +4,20 @@ Tạo ảnh và render Blender bằng [Sắc Nét](https://sacnet.vn/developers)
 code Node, hoặc để trợ lý AI (Claude Code, Cursor, VS Code, Codex, Windsurf) tự gọi qua
 MCP.
 
-Giá: **Tạo ảnh** 25.000đ/giờ (lên tới 600 ảnh/giờ khi chạy hàng loạt) và **Ảnh Pro**
-35.000đ/giờ (một giờ làm cả tạo, sửa/ghép tới 4 ảnh và nâng lên 16MP); **Video** và
-**Render** tính riêng. Không giới hạn số ảnh trong giờ, không watermark. Tài khoản mới có
-30 phút dùng thử Tạo ảnh, 30 phút Ảnh Pro và 900 giây render.
-
 Repo này lo Tạo ảnh và Render. Ảnh Pro làm trên web, ở trang
-[sacnet.vn/pro](https://sacnet.vn/pro).
+[sacnet.vn/pro](https://sacnet.vn/pro). Tạo ảnh qua CLI/SDK/MCP dùng giờ như cũ, hoặc
+trả theo từng ảnh bằng **Ví credit** dùng chung với Ảnh Pro và Ảnh cho shop (1 credit/ảnh).
 
-> Gói `sacnet` **chưa được phát hành lên npm**. Trước khi phát hành, chạy từ thư mục
-> này: `node bin/sacnet.mjs …` hoặc `npm link`.
+Cài từ npm: `npm install @dieunn/sacnet` hoặc chạy trực tiếp bằng `npx @dieunn/sacnet`.
 
 ## Cài cho trợ lý AI
 
 ```bash
-npx sacnet connect claude     # chạy claude mcp add, rồi gõ /mcp trong Claude Code để đăng nhập
-npx sacnet connect cursor     # ghi ~/.cursor/mcp.json, bấm Login ở Settings → MCP
-npx sacnet connect vscode     # ghi .vscode/mcp.json của dự án hiện tại
-npx sacnet connect codex      # ghi ~/.codex/config.toml, cần biến SACNET_API_KEY
-npx sacnet connect windsurf   # ghi ~/.codeium/windsurf/mcp_config.json, cần SACNET_API_KEY
+npx @dieunn/sacnet connect claude     # chạy claude mcp add, rồi gõ /mcp trong Claude Code để đăng nhập
+npx @dieunn/sacnet connect cursor     # ghi ~/.cursor/mcp.json, bấm Login ở Settings → MCP
+npx @dieunn/sacnet connect vscode     # ghi .vscode/mcp.json của dự án hiện tại
+npx @dieunn/sacnet connect codex      # ghi ~/.codex/config.toml, cần biến SACNET_API_KEY
+npx @dieunn/sacnet connect windsurf   # ghi ~/.codeium/windsurf/mcp_config.json, cần SACNET_API_KEY
 ```
 
 - Claude Code, Cursor và VS Code đăng nhập bằng OAuth: không có key nào nằm trong tệp
@@ -35,30 +30,46 @@ npx sacnet connect windsurf   # ghi ~/.codeium/windsurf/mcp_config.json, cần S
 ```bash
 sacnet login                                   # dán API key snr_… (tạo ở trang tài khoản)
 sacnet gen "con mèo phi hành gia, tranh màu nước" -n 2 --size 1216x832 -o out/
+sacnet gen "banner cà phê tông ấm" --credit    # trả bằng Ví credit (1 credit/ảnh)
 sacnet render canh.blend --frames 1-48 --output mp4      # hiện phương án, hỏi trước khi render
 sacnet status <job-id> [--render]
 sacnet share <job-id>                          # tạo trang công khai /s/…
 sacnet quota
+sacnet balance                                 # số dư Ví credit dùng chung
 ```
 
 - Key được lưu ở `~/.config/sacnet/config.json` (quyền 600).
 - Biến môi trường `SACNET_API_KEY` và `SACNET_BASE_URL` thắng tệp cấu hình.
 - `--json` in kết quả dạng JSON cho script.
+- `--credit` chỉ có tác dụng khi tài khoản đã mua giờ nhưng giờ chưa kích hoạt: chọn trả
+  riêng lượt này bằng Ví. Không có giờ thì server tự trừ Ví nếu đủ; giờ đang chạy luôn
+  được trừ trước và `--credit` bị từ chối.
 
 ## SDK (Node ≥ 20, không phụ thuộc gói ngoài)
 
 ```js
-import { SacNet } from "sacnet";
+import { SacNet } from "@dieunn/sacnet";
 
 const sn = new SacNet({ apiKey: process.env.SACNET_API_KEY });
 const job = await sn.waitJob((await sn.generate({ prompt: "banner cà phê tông ấm", width: 1216, height: 832 })).id);
 await sn.download(job.files[0].downloadUrl, "banner.png");
+
+// Trả bằng Ví khi có giờ chưa kích hoạt nhưng muốn tạo 1 ảnh bằng credit:
+const { job: job2, billing, credits } = await sn.generateWithBilling({
+  prompt: "banner cà phê tông ấm",
+  billing: "credit",
+});
+console.log(billing, credits); // "credit" 1
+console.log(await sn.creditsBalance()); // { credits: 51 }
 ```
 
 - Lỗi là `SacNetError` với `code`, `retryable`, `action`, `actionUrl`, `retryAfter`.
 - SDK chỉ tự gửi lại khi lỗi `retryable` **và** request an toàn để lặp: GET, hoặc POST có
   `Idempotency-Key`. Các hàm tạo job luôn tự gắn key này.
-- `action: "buy_hour"` nghĩa là hết giờ. Đưa `actionUrl` cho người dùng, không tự mua.
+- `generate()` trả về job như trước; `generateWithBilling()` trả thêm `billing`
+  (`"pass"` hoặc `"credit"`) và `credits` đã trừ. `creditsBalance()` trả số dư Ví.
+- `action: "buy_hour"` nghĩa là cần mua thêm giờ/dùng thử; `action: "buy_credit"` (mã
+  `INSUFFICIENT_CREDIT`) nghĩa là Ví thiếu credit. Đưa `actionUrl` cho người dùng, không tự mua.
 
 ## Nội dung repo
 
@@ -69,10 +80,11 @@ await sn.download(job.files[0].downloadUrl, "banner.png");
 | `glama.json` | Đăng lên Glama. Điền `maintainers` (GitHub username) trước khi gửi |
 | `.claude-plugin/plugin.json`, `.mcp.json`, `skills/` | Plugin Claude Code: MCP server + skill `sacnet-images`, `sacnet-render` |
 
-## Trước khi phát hành
+## Phát hành bản mới
 
-1. Chọn license và thêm tệp `LICENSE`.
-2. Tạo repo công khai, `npm publish`.
+1. Tăng `version` trong `package.json`.
+2. Chạy `npm test`, rồi `npm publish --access public` (gói scoped công khai;
+   `prepublishOnly` tự chạy test trước khi đóng gói).
 3. Gửi `server.json` lên MCP Registry, điền `glama.json`, gửi lên cursor.directory và
    Smithery.
 

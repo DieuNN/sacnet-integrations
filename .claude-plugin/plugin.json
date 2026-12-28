@@ -1,8 +1,15 @@
 {
   "name": "sacnet",
-  "version": "0.1.0",
-  "description": "Tạo ảnh và render Blender bằng Sắc Nét ngay trong Claude Code. Đăng nhập OAuth; tài khoản mới có 30 phút dùng thử Tạo ảnh, 30 phút Ảnh Pro và 900 giây render.",
-  "author": { "name": "Sắc Nét" },
+  "version": "0.1.1",
+  "description": "Tạo ảnh và render Blender bằng Sắc Nét ngay trong Claude Code. Đăng nhập OAuth.",
+  "author": {
+    "name": "Sắc Nét"
+  },
   "homepage": "https://sacnet.vn/developers",
-  "keywords": ["image-generation", "blender", "render", "vietnamese"]
+  "keywords": [
+    "image-generation",
+    "blender",
+    "render",
+    "vietnamese"
+  ]
 }
