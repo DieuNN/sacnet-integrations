@@ -108,7 +108,7 @@ console.log(await sn.creditsBalance()); // { credits: 51 }
 | `bin/sacnet.mjs`, `src/` | CLI và SDK |
 | `server.json` | Đăng lên [MCP Registry](https://github.com/modelcontextprotocol/registry). Tên `vn.sacnet/sacnet` cần xác minh domain `sacnet.vn` |
 | `glama.json` | Đăng lên Glama. Điền `maintainers` (GitHub username) trước khi gửi |
-| `.claude-plugin/plugin.json`, `.mcp.json`, `skills/` | Plugin Claude Code: MCP server + skill `sacnet-images`, `sacnet-render` |
+| `.claude-plugin/plugin.json`, `.mcp.json`, `skills/` | Plugin Claude Code: MCP server + skill `sacnet-images`, `sacnet-render`, `sacnet-video` |
 
 ## Phát hành bản mới
 
