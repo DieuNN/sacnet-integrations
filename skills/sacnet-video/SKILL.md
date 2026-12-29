@@ -57,8 +57,8 @@ thẻ `<Audio>`. CLI không cảnh báo khi có tiếng bị bỏ, nên phải t
 
 - Composition nào, nếu chưa rõ.
 - Cách xử lý tiếng, font và nền, nếu có vướng. Chỉ sửa project khi họ đồng ý.
-- Đồng ý gửi: bao nhiêu file, nặng bao nhiêu, đã bỏ ra những gì. Sẽ thêm
-  file tiếng trộn hay font thì nói trước là nặng thêm.
+- Đồng ý gửi: bao nhiêu file, nặng bao nhiêu (số trong bản xem trước là trước khi nén), đã bỏ ra những gì.
+  Sẽ thêm file tiếng trộn hay font thì nói trước. Họ đã nhờ trộn thì file trộn coi như đã được đồng ý.
 - **Licence Remotion.** `free`: cá nhân, công ty tối đa 3 người, tổ chức phi lợi nhuận. `company`: công ty
   lớn hơn, đã mua Company License. Điều kiện: https://remotion.dev/license. **Không tự chọn thay**, kể cả
   khi đoán được: đây là lời khai của họ với Remotion. `company` thì họ tự đặt key vào biến môi trường
@@ -76,13 +76,19 @@ Bản thử thì thêm `--seconds 10`. Mã video nằm ở `job.id`. Mạng ch�
 
 ## 6. Theo dõi rồi tải về
 
-`sacnet video status <mã> --json`, mỗi phút một lần. Mở máy và cài thư viện mất khoảng 5–10 phút trước khi
-bắt đầu vẽ hình; đó là bình thường. `job.status` là `queued` hoặc `running` thì đợi tiếp; `done`, `failed`,
-`canceled` là đã dừng hẳn. `done` thì tải:
-`sacnet video status <mã> -o video.mp4`. Bản thử và bản đầy đủ đặt tên khác nhau. Video được giữ 6 ngày.
+`sacnet video status <mã> --json`, mỗi phút một lần; công cụ không cho lệnh chạy lâu thì đặt vòng chờ chạy
+nền. `job.status` là `queued` hoặc `running` thì đợi tiếp; `done`, `failed`, `canceled` là đã dừng hẳn.
 
-Kiểm tra file có thật, đúng độ dài và có tiếng (`ffprobe` nếu máy có) rồi mới báo xong. Xong bản thử thì
-dừng để người dùng xem; họ đồng ý mới gửi bản đầy đủ, không cần hỏi lại licence.
+`job.stage` là `preparing` khi đang mở máy. Bước này thường mất 5–10 phút, có lúc hơn 20 phút khi khan máy và
+phải đổi máy. Quá 10 phút thì báo người dùng là vẫn đang chờ máy; đừng huỷ hay gửi lại. JSON có `downloadUrl`
+là link tải riêng của người dùng: không dán vào khung chat hay ghi ra file.
+
+`done` thì tải **ra ngoài thư mục project**, nếu không lượt sau sẽ gửi kèm cả video cũ:
+`sacnet video status <mã> -o ../<tên>.mp4`. Bản thử và bản đầy đủ đặt tên khác nhau. Video được giữ 6 ngày.
+
+Kiểm tra file có thật, đúng độ dài và có tiếng (`ffprobe` nếu máy có), xem vài khung hình để soát font, nền
+và chữ, rồi mới báo xong. Xong bản thử thì dừng để người dùng xem; họ đồng ý mới gửi bản đầy đủ, không cần
+hỏi lại licence.
 
 ## Khi có lỗi
 
