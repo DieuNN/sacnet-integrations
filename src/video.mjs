@@ -53,7 +53,10 @@ async function chooseLicense(values, env, ask) {
   }
   if (type === "free") return { type };
   if (type !== "company") throw new Error("--license phải là free hoặc company.");
-  const key = env.REMOTION_LICENSE_KEY || (await ask("License key của Remotion: "));
+  const key = env.REMOTION_LICENSE_KEY || (await ask(
+    "Key chỉ dùng để báo lượt render cho Remotion. Sắc Nét mã hoá key và xoá sau khi báo,\nchậm nhất 7 ngày sau khi render xong.\nLicense key của Remotion (gõ hoặc dán, chữ sẽ không hiện): ",
+    { hidden: true },
+  ));
   if (!key) throw new Error("Company License cần license key: đặt biến môi trường REMOTION_LICENSE_KEY rồi chạy lại.");
   if (!/^[\x21-\x7e]{8,200}$/.test(key.trim())) throw new Error("License key của Remotion không hợp lệ.");
   return { type, key: key.trim() };

@@ -66,7 +66,8 @@ sacnet video cancel <mã>
   `--exclude <đường-dẫn>`, dùng được nhiều lần.
 - Project có tiếng thì phải chọn `--audio <file>` (một file cho cả video) hoặc `--no-audio`.
 - `--license` là licence Remotion **của bạn**: `free` cho cá nhân và công ty tối đa 3 người, `company` nếu đã mua
-  Company License, kèm key trong biến môi trường `REMOTION_LICENSE_KEY`. Điều kiện: https://remotion.dev/license.
+  Company License, kèm key trong biến môi trường `REMOTION_LICENSE_KEY`. Key chỉ dùng để báo lượt render cho
+  Remotion, được mã hoá và xoá sau khi báo, chậm nhất 7 ngày sau khi render xong. Điều kiện: https://remotion.dev/license.
   Trợ lý AI phải hỏi người dùng, không tự chọn thay.
 - CLI cảnh báo trước khi gửi nếu project dùng font cài sẵn trên máy hoặc tên file sai hoa thường.
 - Ctrl+C chỉ dừng việc chờ, video vẫn render tiếp. `--no-wait` trả mã video ngay.

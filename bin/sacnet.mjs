@@ -4,6 +4,7 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { Writable } from "node:stream";
 import { parseArgs } from "node:util";
 import { SacNet, SacNetError } from "../src/client.mjs";
 import { clearConfig, loadConfig, saveConfig } from "../src/config.mjs";
@@ -100,12 +101,23 @@ function int(value, name) {
   return n;
 }
 
-/** Hỏi một dòng. stdin đóng mà chưa có câu trả lời (script, trợ lý AI) thì trả `null`. */
-async function ask(question) {
-  const rl = createInterface({ input: process.stdin, output: process.stderr });
+/**
+ * Hỏi một dòng. stdin đóng mà chưa có câu trả lời (script, trợ lý AI) thì trả `null`.
+ * `hidden`: không hiện chữ đang gõ, dùng cho key.
+ */
+async function ask(question, { hidden = false } = {}) {
+  const silent = new Writable({ write: (_chunk, _encoding, done) => done() });
+  if (hidden) process.stderr.write(question);
+  const rl = createInterface({
+    input: process.stdin,
+    output: hidden ? silent : process.stderr,
+    // Chế độ terminal tắt việc hệ điều hành tự in lại phím gõ.
+    terminal: hidden ? Boolean(process.stdin.isTTY) : undefined,
+  });
   const closed = new Promise((resolve) => rl.once("close", () => resolve(null)));
   try {
     const answer = await Promise.race([rl.question(question), closed]);
+    if (hidden || answer === null) process.stderr.write("\n");
     return answer === null ? null : answer.trim();
   } finally {
     rl.close();
