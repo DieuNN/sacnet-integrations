@@ -9,7 +9,8 @@ Tính năng đang thử kín và miễn phí, mỗi tài khoản một video m�
 (`sacnet --version`): `npm install -g @dieunn/sacnet`. Chưa có API key thì bảo người dùng tự chạy
 `sacnet login`, không bảo họ dán key vào khung chat.
 
-Làm bước 1–3 trước mà không hỏi gì, gom mọi câu hỏi vào bước 4. Chưa được đồng ý thì không gửi.
+Làm bước 1–3 trước mà không hỏi gì, gom mọi câu hỏi vào bước 4. Câu nào người dùng đã trả lời sẵn thì
+không hỏi lại. Chưa được đồng ý thì không gửi.
 
 ## 1. Tìm composition
 
@@ -46,13 +47,16 @@ thẻ `<Audio>`. CLI không cảnh báo khi có tiếng bị bỏ, nên phải t
 - **Font.** Font cài sẵn trên máy như Segoe UI, Arial không có trên máy render nên chữ sẽ khác. Đề nghị
   thay bằng font miễn phí đủ dấu tiếng Việt (Be Vietnam Pro, Inter), đặt file trong `public/` và nạp bằng
   `@remotion/fonts`. Không chép font hệ thống vào project: thường không được phép.
+- **Nền và màu chữ** (CLI không nhắc, phải tự đọc mã). Cảnh không đặt nền thì MP4 ra nền đen, mà chữ mặc
+  định cũng đen nên không thấy gì. Video đen liền quá 5 giây sẽ bị từ chối. Thấy vậy thì đề nghị đặt nền và
+  màu chữ rõ ràng. Người dùng cố ý để đen lâu hơn 5 giây thì báo họ là hiện chưa làm được.
 - **Lưu ý khác** (tên file sai hoa thường, thư viện ngoài project, thiếu `package-lock.json`) làm video hỏng.
   Chuẩn bị sẵn cách sửa.
 
 ## 4. Hỏi người dùng, một lần
 
 - Composition nào, nếu chưa rõ.
-- Cách xử lý tiếng và font, nếu có vướng. Chỉ sửa project khi họ đồng ý.
+- Cách xử lý tiếng, font và nền, nếu có vướng. Chỉ sửa project khi họ đồng ý.
 - Đồng ý gửi: bao nhiêu file, nặng bao nhiêu, đã bỏ ra những gì. Sẽ thêm
   file tiếng trộn hay font thì nói trước là nặng thêm.
 - **Licence Remotion.** `free`: cá nhân, công ty tối đa 3 người, tổ chức phi lợi nhuận. `company`: công ty
@@ -73,7 +77,8 @@ Bản thử thì thêm `--seconds 10`. Mã video nằm ở `job.id`. Mạng ch�
 ## 6. Theo dõi rồi tải về
 
 `sacnet video status <mã> --json`, mỗi phút một lần. Mở máy và cài thư viện mất khoảng 5–10 phút trước khi
-bắt đầu vẽ hình; đó là bình thường. `job.status` là `done` thì tải:
+bắt đầu vẽ hình; đó là bình thường. `job.status` là `queued` hoặc `running` thì đợi tiếp; `done`, `failed`,
+`canceled` là đã dừng hẳn. `done` thì tải:
 `sacnet video status <mã> -o video.mp4`. Bản thử và bản đầy đủ đặt tên khác nhau. Video được giữ 6 ngày.
 
 Kiểm tra file có thật, đúng độ dài và có tiếng (`ffprobe` nếu máy có) rồi mới báo xong. Xong bản thử thì
@@ -86,6 +91,8 @@ Có `--json` thì lỗi cũng là JSON trên stdout, mã thoát 1.
 - `job.status` là `failed`: đọc `job.error.message` và `job.error.log`. Mã `project`, `install`, `bundle`,
   `composition`, `render`, `check` là lỗi từ project: tìm nguyên nhân trong log, sửa khi người dùng đồng ý rồi mới
   gửi lại. Mã khác là lỗi phía Sắc Nét: gửi lại một lần, vẫn hỏng thì báo người dùng kèm mã video.
+- `check` nghĩa là đã render xong nhưng video không đạt nên không có file để xem. Log "đen liền 10.0s từ
+  giây 0.0" thường do thiếu nền (xem bước 3); "thiếu tiếng" hay sai số khung thì xem lại tiếng và độ dài.
 - "Đang có video chưa xong": đợi video đó. Chỉ `sacnet video cancel <mã>` khi người dùng bảo huỷ.
 - "Tài khoản này chưa được mở": báo người dùng liên hệ ho-tro@sacnet.vn. Không thử lại.
 
