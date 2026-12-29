@@ -69,8 +69,8 @@ test("file .tar.gz giải nén ra đúng từng byte, kể cả tên dài, tên 
   const pkg = join(out, "p.tar.gz");
   const { files } = await scanProject(dir);
   await packProject(files, pkg);
-  // Windows 10 trở lên cũng có sẵn tar. Chạy trong thư mục đó để đường dẫn không mang ổ đĩa.
-  await run("tar", ["-xzf", "p.tar.gz"], { cwd: out });
+  // Máy render giải nén bằng tarfile của Python. Không dùng tar của Windows: nó bỏ qua tên có dấu.
+  await run(windows ? "python" : "python3", ["-c", "import tarfile; tarfile.open('p.tar.gz').extractall('.')"], { cwd: out });
   await rm(pkg);
   for (const [path, body] of Object.entries({ ...PROJECT, ...extra })) {
     assert.ok((await readFile(join(out, path))).equals(Buffer.from(body)), path);
