@@ -294,7 +294,14 @@ async function main(argv) {
     }
 
     case "video":
-      return videoCommand(rest, values, { client: () => makeClient(cfg), log, print, ask, env: process.env });
+      return videoCommand(rest, values, {
+        client: () => makeClient(cfg),
+        log,
+        print,
+        // Script và trợ lý AI có thể giữ stdin mở mà không trả lời: không có terminal thì đừng hỏi.
+        ask: process.stdin.isTTY && !values.json ? ask : async () => null,
+        env: process.env,
+      });
 
     case "status": {
       const id = rest[0];

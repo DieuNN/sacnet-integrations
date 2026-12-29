@@ -70,6 +70,8 @@ sacnet video cancel <mã>
   Remotion, được mã hoá và xoá sau khi báo, chậm nhất 7 ngày sau khi render xong. Điều kiện: https://remotion.dev/license.
   Trợ lý AI phải hỏi người dùng, không tự chọn thay.
 - CLI cảnh báo trước khi gửi nếu project dùng font cài sẵn trên máy hoặc tên file sai hoa thường.
+- Chạy tự động (script, CI, trợ lý AI): đặt `SACNET_API_KEY` và truyền đủ cờ. Không có terminal hoặc có `--json`
+  thì CLI không hỏi gì, thiếu thông tin là báo lỗi và thoát ngay.
 - Ctrl+C chỉ dừng việc chờ, video vẫn render tiếp. `--no-wait` trả mã video ngay.
 - Có `--json` thì stdout luôn là một object JSON, kể cả khi lỗi (`error.code`, `error.message`); mã thoát 1 là lỗi.
 

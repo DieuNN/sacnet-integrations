@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { once } from "node:events";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -211,6 +212,20 @@ test("thiếu thông tin thì dừng trước khi gửi, --json vẫn trả lỗ
     assert.match((await cli(["render", "--comp", "A"], { cwd: empty })).stderr, /package\.json/);
     const dry = await cli(["render", "--comp", "A", "--audio", "public/voice.wav", "--dry-run", "--json"], { cwd });
     assert.equal(JSON.parse(dry.stdout).dryRun, true);
+    assert.deepEqual(state.calls, []);
+  }));
+
+test("chạy không có terminal: thiếu licence thì thoát ngay dù stdin vẫn mở", () =>
+  withServer(async ({ env, state }) => {
+    const cwd = await project();
+    for (const extra of [[], ["--json"], ["--license", "company"]]) {
+      const child = spawn(process.execPath, [bin, "video", "render", "--comp", "A", ...extra], { cwd, env, stdio: ["pipe", "ignore", "pipe"], timeout: 10_000 });
+      let err = "";
+      child.stderr.on("data", (d) => (err += d));
+      const [code] = await once(child, "close");
+      assert.equal(code, 1, `bị treo: ${extra.join(" ")}`);
+      assert.match(err, extra.includes("company") ? /REMOTION_LICENSE_KEY/ : /--license free/);
+    }
     assert.deepEqual(state.calls, []);
   }));
 
