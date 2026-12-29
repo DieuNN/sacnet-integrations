@@ -8,6 +8,7 @@ import { parseArgs } from "node:util";
 import { SacNet, SacNetError } from "../src/client.mjs";
 import { clearConfig, loadConfig, saveConfig } from "../src/config.mjs";
 import { APPS, connect } from "../src/connect.mjs";
+import { VideoFailed, videoCommand } from "../src/video.mjs";
 
 const HELP = `sacnet — Sắc Nét từ dòng lệnh
 
@@ -19,13 +20,20 @@ Cách dùng:
                 [--output png|exr|mp4]          Chỉ xem giá, không render, không tốn giây
   sacnet render <scene.blend|scene-id> [--frames 1-24] [--size 1920x1080] [--samples 128]
                 [--output png|exr|mp4] [--tier rtx3090|rtx4090|rtx5090] [--yes] [-o thư-mục]
+  sacnet video render [thư-mục] --comp <tên> [-o video.mp4] [--license free|company]
+                [--audio public/voice.wav | --no-audio] [--seconds 60] [--entry src/index.ts]
+                [--exclude đường-dẫn]… [--dry-run] [--no-wait]
+                                                Render project Remotion (đang thử kín)
+  sacnet video status [mã] [-o video.mp4]       Xem tiến độ, tải video đã xong
+  sacnet video cancel <mã>
   sacnet status <job-id> [--render]
   sacnet share <job-id> [--index 0]
   sacnet quota
   sacnet balance                                Xem số dư Ví credit dùng chung
   sacnet connect <${APPS.join("|")}> [--dry-run]
 
-Tuỳ chọn chung: --json (in JSON), --base-url URL. Biến môi trường: SACNET_API_KEY, SACNET_BASE_URL.
+Tuỳ chọn chung: --json (in JSON), --base-url URL. Biến môi trường: SACNET_API_KEY, SACNET_BASE_URL,
+REMOTION_LICENSE_KEY (chỉ khi dùng --license company).
 `;
 
 // Nhãn cho từng `kind` mà `GET /api/me/quota` trả trong `usage`: gen, render,
@@ -56,6 +64,14 @@ const OPTIONS = {
   yes: { type: "boolean", short: "y" },
   json: { type: "boolean" },
   "dry-run": { type: "boolean" },
+  comp: { type: "string" },
+  entry: { type: "string" },
+  audio: { type: "string" },
+  "no-audio": { type: "boolean" },
+  seconds: { type: "string" },
+  license: { type: "string" },
+  exclude: { type: "string", multiple: true },
+  "no-wait": { type: "boolean" },
   help: { type: "boolean", short: "h" },
   version: { type: "boolean", short: "v" },
 };
@@ -265,6 +281,9 @@ async function main(argv) {
       return;
     }
 
+    case "video":
+      return videoCommand(rest, values, { client: () => makeClient(cfg), log, print, ask, env: process.env });
+
     case "status": {
       const id = rest[0];
       if (!id) throw new Error("Thiếu job id.");
@@ -318,11 +337,20 @@ const isMain = import.meta.url === new URL(`file://${process.argv[1]}`).href ||
   process.argv[1]?.endsWith("/sacnet") || process.argv[1]?.endsWith("sacnet.mjs");
 if (isMain) {
   main(process.argv.slice(2)).catch((err) => {
+    const args = process.argv.slice(2);
+    // Trợ lý AI và script đọc stdout: lệnh video trả lỗi dạng JSON ở đó, câu chữ vẫn ra stderr.
+    if (args.includes("video") && args.includes("--json")) {
+      const { code = "CLI", retryable = false, action, actionUrl } = err instanceof SacNetError ? err : {};
+      console.log(JSON.stringify(err instanceof VideoFailed
+        ? { job: err.job, saved: null, error: { code: err.job.error?.code ?? err.job.status, message: err.message } }
+        : { error: { code, message: err.message, retryable, action, actionUrl } }, null, 2));
+    }
     if (err instanceof SacNetError) {
       console.error(`Lỗi ${err.code}: ${err.message}`);
       if (err.action === "buy_hour" && err.actionUrl) console.error(`Mua giờ tại: ${err.actionUrl}`);
     } else {
       console.error(`Lỗi: ${err.message}`);
+      if (err instanceof VideoFailed) for (const l of err.job.error?.log ?? []) console.error(`  ${l}`);
     }
     process.exitCode = 1;
   });

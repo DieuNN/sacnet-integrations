@@ -2,9 +2,12 @@
 // Hợp đồng API: https://sacnet.vn/openapi.json
 
 import { randomUUID } from "node:crypto";
-import { openAsBlob } from "node:fs";
-import { writeFile } from "node:fs/promises";
+import { createWriteStream, openAsBlob } from "node:fs";
+import { rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { readPart } from "./project-pack.mjs";
 
 export const DEFAULT_BASE_URL = "https://sacnet.vn";
 
@@ -23,6 +26,7 @@ export class SacNetError extends Error {
   }
 }
 
+const VIDEO_TERMINAL = new Set(["done", "failed", "canceled"]);
 const TERMINAL = new Set(["succeeded", "failed", "canceled"]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -171,6 +175,126 @@ export class SacNet {
       if (TERMINAL.has(job.status)) return job;
       if (Date.now() > deadline) throw new Error(`Render ${id} chưa xong.`);
       await sleep(intervalMs);
+    }
+  }
+
+  // ------------------------------------------------------------------ video vẽ bằng code (thử kín)
+
+  /** Tải gói project (.tar.gz) lên theo từng phần, phần nào hỏng thì gửi lại phần đó. Trả `uploadToken`. */
+  async uploadVideoPackage(file, { onProgress, concurrency = 3, retries = 6, retryMs = 1000 } = {}) {
+    const total = (await stat(file)).size;
+    const { upload } = await this.request("POST", "/api/video-code/uploads", {
+      json: { bytes: total },
+      idempotencyKey: randomUUID(),
+    });
+    const queue = [...upload.parts];
+    let sent = 0;
+    let failed = false;
+    const lane = async () => {
+      for (let part = queue.shift(); part && !failed; part = queue.shift()) {
+        const body = await readPart(file, (part.partNumber - 1) * upload.partSize, part.size).catch((err) => {
+          failed = true;
+          throw err;
+        });
+        for (let attempt = 1; ; attempt++) {
+          const status = await this.fetch(part.url, { method: "PUT", body }).then(
+            async (res) => {
+              await res.arrayBuffer().catch(() => undefined);
+              return res.status;
+            },
+            () => 0,
+          );
+          if (status >= 200 && status < 300) break;
+          // 4xx là link hỏng hoặc hết hạn, gửi lại cũng vậy.
+          const permanent = status >= 400 && status < 500 && status !== 408 && status !== 429;
+          if (permanent || attempt >= retries) {
+            failed = true;
+            throw new Error(`Tải project lên không xong (${status ? `HTTP ${status}` : "mất mạng"}). Hãy chạy lại lệnh.`);
+          }
+          await sleep(retryMs * 2 ** (attempt - 1));
+        }
+        sent += part.size;
+        onProgress?.(sent, total);
+      }
+    };
+    // Đợi mọi luồng dừng hẳn rồi mới báo lỗi: Windows không cho xoá gói khi còn luồng đang đọc.
+    const lanes = await Promise.allSettled(Array.from({ length: concurrency }, lane));
+    const broken = lanes.find((l) => l.status === "rejected");
+    if (broken) throw broken.reason;
+    return upload.token;
+  }
+
+  /** `input`: { uploadToken, composition, license, entry?, audio?, seconds? }. Gửi lại cùng token không tạo job thứ hai. */
+  async createVideo(input) {
+    return (await this.request("POST", "/api/video-code/jobs", { json: input, idempotencyKey: randomUUID() })).job;
+  }
+
+  async listVideos() {
+    return (await this.request("GET", "/api/video-code/jobs")).jobs;
+  }
+
+  async getVideo(id) {
+    return (await this.request("GET", `/api/video-code/jobs/${id}`)).job;
+  }
+
+  async cancelVideo(id) {
+    return (await this.request("POST", `/api/video-code/jobs/${id}/cancel`, { idempotencyKey: randomUUID() })).job;
+  }
+
+  /** Chờ video xong. Mất mạng hay máy ngủ một lúc không làm hỏng việc chờ. */
+  async waitVideo(id, { intervalMs = 5000, offlineMs = 15 * 60_000, onUpdate } = {}) {
+    let failingSince = null;
+    for (;;) {
+      try {
+        const job = await this.getVideo(id);
+        failingSince = null;
+        onUpdate?.(job);
+        if (VIDEO_TERMINAL.has(job.status)) return job;
+      } catch (err) {
+        if (err instanceof SacNetError && !err.retryable && err.status < 500) throw err;
+        failingSince ??= Date.now();
+        if (Date.now() - failingSince > offlineMs) throw err;
+      }
+      await sleep(intervalMs);
+    }
+  }
+
+  /**
+   * Tải MP4 về `dest`, nối tiếp khi đứt, xin link mới mỗi lần thử. Ghi vào file `.part` rồi mới
+   * đổi tên nên không bao giờ có file dở mang tên thật. Trả đường dẫn đã lưu.
+   */
+  async downloadVideo(id, dest, { retries = 6, retryMs = 1000 } = {}) {
+    const part = `${dest}.${id.slice(0, 8)}.part`;
+    for (let attempt = 1; ; attempt++) {
+      const job = await this.getVideo(id);
+      if (!job.downloadUrl) throw new Error("Video này không còn để tải.");
+      const size = async () => (await stat(part).catch(() => ({ size: 0 }))).size;
+      try {
+        const have = await size();
+        if (have > job.bytes) await rm(part, { force: true });
+        else if (have < job.bytes) {
+          const res = await this.fetch(job.downloadUrl, have ? { headers: { range: `bytes=${have}-` } } : {});
+          if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+          await pipeline(Readable.fromWeb(res.body), createWriteStream(part, { flags: res.status === 206 ? "a" : "w" }));
+        }
+        const got = await size();
+        if (got !== job.bytes) throw new Error(`mới có ${got}/${job.bytes} byte`);
+        break;
+      } catch (err) {
+        if (["ENOSPC", "EACCES", "EPERM", "EROFS", "ENOENT"].includes(err?.code)) throw err;
+        if (attempt >= retries) throw new Error(`Tải video về không xong (${err.message}). Chạy lại: sacnet video status ${id} -o "${dest}"`);
+        await sleep(retryMs * 2 ** (attempt - 1));
+      }
+    }
+    try {
+      await rename(part, dest);
+      return dest;
+    } catch (err) {
+      // Windows không cho ghi đè file đang mở trong trình phát video.
+      if (!["EPERM", "EBUSY", "EACCES"].includes(err?.code)) throw err;
+      const other = dest.replace(/(\.[^./\\]*)?$/, `-${id.slice(0, 8)}$1`);
+      await rename(part, other);
+      return other;
     }
   }
 

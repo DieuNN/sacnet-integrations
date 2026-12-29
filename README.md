@@ -50,6 +50,28 @@ sacnet balance                                 # số dư Ví credit dùng chung
   riêng lượt này bằng Ví. Không có giờ thì server tự trừ Ví nếu đủ; giờ đang chạy luôn
   được trừ trước và `--credit` bị từ chối.
 
+## Render video Remotion (đang thử kín)
+
+Chỉ dùng được với tài khoản đã được mở. Đứng ở gốc project:
+
+```bash
+sacnet video render . --comp Tap14 --audio public/voice.wav --dry-run   # xem sẽ gửi gì, chưa gửi
+sacnet video render . --comp Tap14 --audio public/voice.wav --license free -o tap14.mp4
+sacnet video status                            # các video gần đây
+sacnet video status <mã> -o tap14.mp4          # tải lại video đã xong
+sacnet video cancel <mã>
+```
+
+- Không gửi `node_modules`, `.git`, `out/`, video cũ và các file khoá như `.env`, `*.pem`. Bỏ thêm bằng
+  `--exclude <đường-dẫn>`, dùng được nhiều lần.
+- Project có tiếng thì phải chọn `--audio <file>` (một file cho cả video) hoặc `--no-audio`.
+- `--license` là licence Remotion **của bạn**: `free` cho cá nhân và công ty tối đa 3 người, `company` nếu đã mua
+  Company License, kèm key trong biến môi trường `REMOTION_LICENSE_KEY`. Điều kiện: https://remotion.dev/license.
+  Trợ lý AI phải hỏi người dùng, không tự chọn thay.
+- CLI cảnh báo trước khi gửi nếu project dùng font cài sẵn trên máy hoặc tên file sai hoa thường.
+- Ctrl+C chỉ dừng việc chờ, video vẫn render tiếp. `--no-wait` trả mã video ngay.
+- Có `--json` thì stdout luôn là một object JSON, kể cả khi lỗi (`error.code`, `error.message`); mã thoát 1 là lỗi.
+
 ## SDK (Node ≥ 20, không phụ thuộc gói ngoài)
 
 ```js
