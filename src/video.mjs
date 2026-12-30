@@ -44,11 +44,11 @@ async function chooseLicense(values, env, ask) {
   let type = values.license?.toLowerCase();
   if (!type) {
     const answer = await ask(
-      "Remotion cần biết licence bạn đang dùng (điều kiện: https://remotion.dev/license).\n  free     cá nhân hoặc công ty tối đa 3 người\n  company  công ty lớn hơn, đã mua Company License\nBạn dùng loại nào? [free/company] ",
+      "Remotion cần biết licence bạn đang dùng (điều kiện: https://remotion.dev/license).\n  free     cá nhân, công ty tối đa 3 người, tổ chức phi lợi nhuận\n  company  công ty lớn hơn, đã mua Company License\nBạn dùng loại nào? [free/company] ",
     );
     if (answer === null) {
       throw new Error(
-        "Thiếu --license. Hãy hỏi chủ project họ dùng Remotion theo licence nào, đừng tự chọn thay:\n  --license free     cá nhân hoặc công ty tối đa 3 người\n  --license company  công ty lớn hơn, đã mua Company License (key đặt trong REMOTION_LICENSE_KEY)\nĐiều kiện: https://remotion.dev/license",
+        "Thiếu --license. Hãy hỏi chủ project họ dùng Remotion theo licence nào, đừng tự chọn thay:\n  --license free     cá nhân, công ty tối đa 3 người, tổ chức phi lợi nhuận\n  --license company  công ty lớn hơn, đã mua Company License (key đặt trong REMOTION_LICENSE_KEY)\nĐiều kiện: https://remotion.dev/license",
       );
     }
     type = answer.toLowerCase();

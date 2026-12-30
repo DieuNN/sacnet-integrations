@@ -65,7 +65,7 @@ sacnet video cancel <mã>
 - Không gửi `node_modules`, `.git`, `out/`, video cũ và các file khoá như `.env`, `*.pem`. Bỏ thêm bằng
   `--exclude <đường-dẫn>`, dùng được nhiều lần.
 - Project có tiếng thì phải chọn `--audio <file>` (một file cho cả video) hoặc `--no-audio`.
-- `--license` là licence Remotion **của bạn**: `free` cho cá nhân và công ty tối đa 3 người, `company` nếu đã mua
+- `--license` là licence Remotion **của bạn**: `free` cho cá nhân, công ty tối đa 3 người và tổ chức phi lợi nhuận, `company` nếu đã mua
   Company License, kèm key trong biến môi trường `REMOTION_LICENSE_KEY`. Key chỉ dùng để báo lượt render cho
   Remotion, được mã hoá và xoá sau khi báo, chậm nhất 7 ngày sau khi render xong. Điều kiện: https://remotion.dev/license.
   Trợ lý AI phải hỏi người dùng, không tự chọn thay.
@@ -108,7 +108,7 @@ console.log(await sn.creditsBalance()); // { credits: 51 }
 | `bin/sacnet.mjs`, `src/` | CLI và SDK |
 | `server.json` | Đăng lên [MCP Registry](https://github.com/modelcontextprotocol/registry). Tên `vn.sacnet/sacnet` cần xác minh domain `sacnet.vn` |
 | `glama.json` | Đăng lên Glama. Điền `maintainers` (GitHub username) trước khi gửi |
-| `.claude-plugin/plugin.json`, `.mcp.json`, `skills/` | Plugin Claude Code: MCP server + skill `sacnet-images`, `sacnet-render` |
+| `.claude-plugin/plugin.json`, `.mcp.json`, `skills/` | Plugin Claude Code: MCP server + skill `sacnet-images`, `sacnet-render`, `sacnet-video` |
 
 ## Phát hành bản mới
 
