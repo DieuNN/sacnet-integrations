@@ -79,8 +79,8 @@ Bản thử thì thêm `--seconds 10`. Mã video nằm ở `job.id`. Mạng ch�
 `sacnet video status <mã> --json`, mỗi phút một lần; công cụ không cho lệnh chạy lâu thì đặt vòng chờ chạy
 nền. `job.status` là `queued` hoặc `running` thì đợi tiếp; `done`, `failed`, `canceled` là đã dừng hẳn.
 
-`job.stage` là `preparing` khi đang mở máy. Bước này thường mất 5–10 phút, có lúc hơn 20 phút khi khan máy và
-phải đổi máy. Quá 10 phút thì báo người dùng là vẫn đang chờ máy; đừng huỷ hay gửi lại. JSON có `downloadUrl`
+`job.stage` là `preparing` khi đang mở máy. Bước này thường mất 1–3 phút, lâu hơn khi khan máy hoặc phải
+đổi máy. Cả lượt cho video 20 phút khoảng 11–19 phút. Quá 10 phút ở bước này thì báo người dùng là vẫn đang chờ máy; đừng huỷ hay gửi lại. JSON có `downloadUrl`
 là link tải riêng của người dùng: không dán vào khung chat hay ghi ra file.
 
 `done` thì tải **ra ngoài thư mục project**, nếu không lượt sau sẽ gửi kèm cả video cũ:
