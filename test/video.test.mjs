@@ -104,6 +104,14 @@ test("cảnh báo font hệ thống, sai hoa thường, thiếu khoá phiên b�
   assert.deepEqual((await inspectProject((await scanProject(await project())).files)).warnings, []);
 });
 
+test("cảnh báo Remotion cũ hơn bản 4 và nền trong suốt", async () => {
+  const config = (line) => ({ "remotion.config.ts": line });
+  const warn = async (extra) => (await inspectProject((await scanProject(await project(extra))).files)).warnings.join("\n");
+  assert.match(await warn({ "package.json": JSON.stringify({ dependencies: { remotion: "^3.3.102" } }) }), /cũ hơn bản 4/);
+  assert.match(await warn(config('Config.setPixelFormat("yuva444p10le");')), /nền trong suốt/);
+  assert.equal(await warn(config('// Config.setPixelFormat("yuva444p10le");\nConfig.setPixelFormat("yuv420p");')), "");
+});
+
 test("nhận ra Arial Black, Segoe UI Emoji và Segoe Print, kể cả chữ vẽ trên canvas", async () => {
   const dir = await project({
     "src/a.tsx": `ctx.font = "900 54px 'Arial Black', Arial"; const s = { fontFamily: "'Segoe UI Emoji'" }; const f = "'Segoe Print', cursive";`,

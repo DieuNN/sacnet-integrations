@@ -125,9 +125,19 @@ export async function inspectProject(files) {
   }
   const warnings = [];
   // `file:./goi` nằm trong project nên đi cùng gói; `file:../goi`, `link:`, `workspace:` thì không.
-  const outside = Object.entries(deps).filter(([, v]) => /^(link:|workspace:|portal:|file:(\.\.|\/|[A-Za-z]:))/.test(String(v)));
+  const outside = Object.entries(deps).filter(([, v]) => /^(link:|workspace:|catalog:|portal:|file:(\.\.|\/|[A-Za-z]:))/.test(String(v)));
   if (outside.length) {
     warnings.push(`Thư viện nằm ngoài project sẽ không cài được: ${outside.map(([n]) => n).join(", ")}.`);
+  }
+  if (/^[\^~=v]*[1-3](\.|$)/.test(String(deps.remotion ?? deps["@remotion/cli"]))) {
+    warnings.push("Project dùng Remotion cũ hơn bản 4 nên sẽ không render được. Hãy nâng cấp lên Remotion 4 trước khi gửi.");
+  }
+  const config = files.find((f) => /^remotion\.config\.[cm]?[jt]s$/.test(f.path));
+  if (config) {
+    const code = (await readFile(config.full, "utf8")).replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+    if (/setPixelFormat\(\s*["'`]yuva/.test(code)) {
+      warnings.push("Project đặt nền trong suốt. Video trả về là MP4, không giữ được nền trong suốt, nên phần đó sẽ thành màu đen.");
+    }
   }
   if (!byPath.has("package-lock.json")) {
     warnings.push("Không có package-lock.json nên phiên bản thư viện có thể khác máy của bạn. Chạy `npm install` để tạo file này.");
