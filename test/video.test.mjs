@@ -95,6 +95,7 @@ test("cảnh báo font hệ thống, sai hoa thường, thiếu khoá phiên b�
   const info = await inspectProject((await scanProject(dir)).files);
   const text = info.warnings.join("\n");
   assert.match(text, /font cài sẵn trên máy \(Segoe UI\)/);
+  assert.match(text, /Đừng chép font của Windows/);
   assert.match(text, /public\/Nen\.png \(tên thật: public\/nen\.png\)/);
   assert.match(text, /src\/scenes\/Intro\.tsx \(tên thật: src\/scenes\/intro\.tsx\)/);
   assert.match(text, /package-lock/);
@@ -102,6 +103,14 @@ test("cảnh báo font hệ thống, sai hoa thường, thiếu khoá phiên b�
   assert.match(text, /File rỗng: public\/a\.wav/);
   assert.equal(info.sound, true);
   assert.deepEqual((await inspectProject((await scanProject(await project())).files)).warnings, []);
+});
+
+test("nhận ra Arial Black, Segoe UI Emoji và Segoe Print, kể cả chữ vẽ trên canvas", async () => {
+  const dir = await project({
+    "src/a.tsx": `ctx.font = "900 54px 'Arial Black', Arial"; const s = { fontFamily: "'Segoe UI Emoji'" }; const f = "'Segoe Print', cursive";`,
+  });
+  const text = (await inspectProject((await scanProject(dir)).files)).warnings.join("\n");
+  assert.match(text, /font cài sẵn trên máy \(Segoe UI Emoji, Segoe Print, Arial Black\)/);
 });
 
 /** Server giả đủ các đường của /api/video-code, có thể chen lỗi. */

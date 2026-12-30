@@ -44,9 +44,10 @@ thẻ `<Audio>`. CLI không cảnh báo khi có tiếng bị bỏ, nên phải t
 - **Tài liệu riêng.** `.env` và file khoá được tự bỏ, tài liệu khác thì không và CLI không nhắc. Xem
   danh sách file (`--json`: JSON ở stdout, câu chữ ở stderr), thấy hợp đồng, dữ liệu khách, kịch bản nháp hay thư mục nặng mà video không
   dùng thì thêm `--exclude <đường-dẫn>` (dùng được nhiều lần) rồi xem trước lại.
-- **Font.** Font cài sẵn trên máy như Segoe UI, Arial không có trên máy render nên chữ sẽ khác. Đề nghị
-  thay bằng font miễn phí đủ dấu tiếng Việt (Be Vietnam Pro, Inter), đặt file trong `public/` và nạp bằng
-  `@remotion/fonts`. Không chép font hệ thống vào project: thường không được phép.
+- **Font.** Font cài sẵn trên máy như Segoe UI, Arial không có trên máy render; máy dùng font khác gần giống,
+  emoji cũng có hình khác. Project cần chữ giống hệt thì đề nghị thay bằng font miễn phí đủ dấu tiếng Việt
+  (Be Vietnam Pro, Inter), đặt file trong `public/` và nạp bằng `@remotion/fonts`. Không chép font hệ thống
+  vào project: thường không được phép.
 - **Nền và màu chữ** (CLI không nhắc, phải tự đọc mã). Cảnh không đặt nền thì MP4 ra nền đen, mà chữ mặc
   định cũng đen nên không thấy gì. Video đen liền quá 5 giây sẽ bị từ chối. Thấy vậy thì đề nghị đặt nền và
   màu chữ rõ ràng. Người dùng cố ý để đen lâu hơn 5 giây thì báo họ là hiện chưa làm được.

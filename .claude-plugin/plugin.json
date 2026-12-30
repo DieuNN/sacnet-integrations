@@ -1,6 +1,6 @@
 {
   "name": "sacnet",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Tạo ảnh và render Blender bằng Sắc Nét ngay trong Claude Code. Đăng nhập OAuth.",
   "author": {
     "name": "Sắc Nét"
