@@ -224,7 +224,7 @@ export class SacNet {
     return upload.token;
   }
 
-  /** `input`: { uploadToken, composition, license, entry?, audio?, seconds? }. Gửi lại cùng token không tạo job thứ hai. */
+  /** `input`: { uploadToken, composition, license, entry?, audio?, muted?, seconds? }. Gửi lại cùng token không tạo job thứ hai. */
   async createVideo(input) {
     return (await this.request("POST", "/api/video-code/jobs", { json: input, idempotencyKey: randomUUID() })).job;
   }

@@ -18,7 +18,6 @@ const SKIP_FILES = new Set([".ds_store", "thumbs.db", "desktop.ini"]);
 const SECRET =
   /^(\.env(\..*)?|\.npmrc|\.yarnrc(\.yml)?|\.netrc|.*\.(pem|key|p12|pfx|jks|keystore)|id_(rsa|dsa|ecdsa|ed25519)(\..*)?|(service[-_]?account|credentials|client_secret).*\.json)$/i;
 const VIDEO = /\.(mp4|mov|mkv|webm|avi)$/i;
-export const AUDIO = /\.(wav|mp3|m4a|aac|ogg|flac)$/i;
 const MEDIA = /\.(wav|mp3|m4a|aac|ogg|flac|jpe?g|png|webp|gif|svg|glb|gltf|ttf|otf|woff2?|mp4|webm|mov)$/i;
 const SOURCE = /\.(tsx?|jsx?|mjs|cjs|css|scss|html)$/i;
 
@@ -145,11 +144,9 @@ export async function inspectProject(files) {
 
   const fonts = new Set();
   const embedded = new Set();
-  let sound = false;
   for (const f of files) {
     if (!SOURCE.test(f.path) || f.size > 2_000_000) continue;
     const text = await readFile(f.full, "utf8");
-    if (/<(Audio|Html5Audio)[\s/>]/.test(text)) sound = true;
     // Windows và macOS bỏ qua hoa thường trong tên file, máy render thì không.
     for (const m of text.matchAll(/staticFile\(\s*["'`]([^"'`$]+)["'`]/g)) checkCase(posix.join("public", m[1]));
     for (const m of text.matchAll(/(?:from|import|require\()\s*["'](\.{1,2}\/[^"']+)["']/g)) {
@@ -174,7 +171,7 @@ export async function inspectProject(files) {
   }
   const empty = files.filter((f) => f.size === 0 && MEDIA.test(f.path)).map((f) => f.path);
   if (empty.length) warnings.push(`File rỗng: ${empty.slice(0, 5).join(", ")}${empty.length > 5 ? "…" : ""}.`);
-  return { warnings, sound, audioFiles: files.filter((f) => AUDIO.test(f.path)).map((f) => f.path) };
+  return { warnings };
 }
 
 /** Tìm file theo đường dẫn khách gõ; Windows và macOS không phân biệt hoa thường, máy render thì có. */

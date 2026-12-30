@@ -22,7 +22,7 @@ Cách dùng:
   sacnet render <scene.blend|scene-id> [--frames 1-24] [--size 1920x1080] [--samples 128]
                 [--output png|exr|mp4] [--tier rtx3090|rtx4090|rtx5090] [--yes] [-o thư-mục]
   sacnet video render [thư-mục] --comp <tên> [-o video.mp4] [--license free|company]
-                [--audio public/voice.wav | --no-audio] [--seconds 60] [--entry src/index.ts]
+                [--audio thay-tiếng.wav | --no-audio] [--seconds 60] [--entry src/index.ts]
                 [--exclude đường-dẫn]… [--dry-run] [--no-wait]
                                                 Render project Remotion (đang thử kín)
   sacnet video status [mã] [-o video.mp4]       Xem tiến độ, tải video đã xong

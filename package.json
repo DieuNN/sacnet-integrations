@@ -1,6 +1,6 @@
 {
   "name": "@dieunn/sacnet",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "license": "MIT",
   "description": "CLI, SDK và cấu hình MCP cho Sắc Nét: tạo ảnh và render Blender bằng AI",
   "homepage": "https://github.com/DieuNN/sacnet-integrations#readme",
