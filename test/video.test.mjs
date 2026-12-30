@@ -101,7 +101,6 @@ test("cảnh báo font hệ thống, sai hoa thường, thiếu khoá phiên b�
   assert.match(text, /package-lock/);
   assert.match(text, /không cài được: chung\./);
   assert.match(text, /File rỗng: public\/a\.wav/);
-  assert.equal(info.sound, true);
   assert.deepEqual((await inspectProject((await scanProject(await project())).files)).warnings, []);
 });
 
@@ -200,12 +199,24 @@ test("render: gửi đủ gói, khai đúng licence, lưu đúng video, dọn fi
     assert.deepEqual(await readdir(join(cwd, "ra")), ["tap14.mp4"]);
   }, { putFails: 1 }));
 
+test("mặc định lấy đủ tiếng của project, --no-audio thì gửi muted", async () => {
+  const cwd = await project({ "public/a.wav": "x", "public/b.wav": "x", "src/Scene.tsx": "<Audio src={a} /><Audio src={b} />" });
+  for (const [flags, sent] of [[[], {}], [["--no-audio"], { muted: true }]]) {
+    await withServer(async ({ cli, state }) => {
+      const r = await cli(["render", "--comp", "A", "--license", "free", "--no-wait", ...flags], { cwd });
+      assert.equal(r.code, 0, r.stderr);
+      assert.deepEqual(state.creates, [{ uploadToken: "tok", composition: "A", license: { type: "free" }, ...sent }]);
+    });
+  }
+});
+
 test("thiếu thông tin thì dừng trước khi gửi, --json vẫn trả lỗi đọc được", () =>
   withServer(async ({ cli, state }) => {
     const cwd = await project({ "public/voice.wav": "x", "public/rong.wav": "", "src/Scene.tsx": "<Audio src={x} />" });
     const cases = [
       [[], /--comp/], [["--comp", "a/b"], /--comp/],
-      [["--comp", "A"], /--audio[\s\S]*public\/voice\.wav/],
+      [["--comp", "A", "--audio", "public/voice.wav", "--no-audio"], /một trong hai/],
+      [["--comp", "A"], /--license/],
       [["--comp", "A", "--audio", "public/khac.wav"], /Không thấy/],
       [["--comp", "A", "--audio", "public/rong.wav"], /rỗng/],
       [["--comp", "A", "--no-audio"], /--license/],
@@ -221,6 +232,7 @@ test("thiếu thông tin thì dừng trước khi gửi, --json vẫn trả lỗ
     assert.match((await cli(["render", "--comp", "A"], { cwd: empty })).stderr, /package\.json/);
     const dry = await cli(["render", "--comp", "A", "--audio", "public/voice.wav", "--dry-run", "--json"], { cwd });
     assert.equal(JSON.parse(dry.stdout).dryRun, true);
+    assert.match(dry.stderr, /Tiếng: chỉ public\/voice\.wav/);
     assert.deepEqual(state.calls, []);
   }));
 

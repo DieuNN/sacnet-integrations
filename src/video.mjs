@@ -64,18 +64,13 @@ async function chooseLicense(values, env, ask) {
   return { type, key: key.trim() };
 }
 
-function chooseAudio(values, files, info) {
+/** File thay toàn bộ tiếng; không chọn thì video lấy đủ tiếng của project. */
+function chooseAudio(values, files) {
   if (values.audio && values["no-audio"]) throw new Error("Chọn một trong hai: --audio hoặc --no-audio.");
   if (values.audio) {
     const file = findFile(files, values.audio);
     if (file.size === 0) throw new Error(`File tiếng ${file.path} đang rỗng.`);
     return file.path;
-  }
-  if (info.sound && !values["no-audio"]) {
-    const list = info.audioFiles.slice(0, 10).map((f) => `  ${f}`).join("\n");
-    throw new Error(
-      `Project có dùng tiếng nhưng chưa biết lấy file nào. Thêm --audio <file> (một file, dài cả video), hoặc --no-audio để lấy video câm.${list ? `\nFile tiếng tìm thấy:\n${list}` : ""}`,
-    );
   }
   return undefined;
 }
@@ -102,7 +97,8 @@ async function render(dir, values, { client, log, print, ask, env }) {
     throw err;
   });
   const info = await inspectProject(files);
-  const audio = chooseAudio(values, files, info);
+  const audio = chooseAudio(values, files);
+  const muted = Boolean(values["no-audio"]);
   const entry = values.entry ? findFile(files, values.entry).path : undefined;
   const bytes = files.reduce((sum, f) => sum + f.size, 0);
 
@@ -115,9 +111,10 @@ async function render(dir, values, { client, log, print, ask, env }) {
     if (shown.length > 15) log(`  và ${shown.length - 15} mục khác`);
   }
   for (const w of info.warnings) log(`Lưu ý: ${w}`);
+  log(`Tiếng: ${muted ? "không có" : audio ? `chỉ ${audio}, thay toàn bộ tiếng trong project` : "lấy đủ theo project"}.`);
   if (values["dry-run"]) {
     print("Mới xem thử, chưa gửi gì.", {
-      dryRun: true, bytes, files: files.map(({ path, size }) => ({ path, size })), skipped, warnings: info.warnings, audio: audio ?? null,
+      dryRun: true, bytes, files: files.map(({ path, size }) => ({ path, size })), skipped, warnings: info.warnings, audio: audio ?? null, muted,
     });
     return;
   }
@@ -163,7 +160,7 @@ async function render(dir, values, { client, log, print, ask, env }) {
       });
     await clean();
     job = await api.createVideo({
-      uploadToken, composition, license, ...(entry ? { entry } : {}), ...(audio ? { audio } : {}), ...(seconds ? { seconds } : {}),
+      uploadToken, composition, license, ...(entry ? { entry } : {}), ...(audio ? { audio } : {}), ...(muted ? { muted } : {}), ...(seconds ? { seconds } : {}),
     });
     log(`Video ${job.id} đã nhận.`);
     if (values["no-wait"]) {

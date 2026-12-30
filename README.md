@@ -55,8 +55,8 @@ sacnet balance                                 # số dư Ví credit dùng chung
 Chỉ dùng được với tài khoản đã được mở. Đứng ở gốc project:
 
 ```bash
-sacnet video render . --comp Tap14 --audio public/voice.wav --dry-run   # xem sẽ gửi gì, chưa gửi
-sacnet video render . --comp Tap14 --audio public/voice.wav --license free -o tap14.mp4
+sacnet video render . --comp Tap14 --dry-run   # xem sẽ gửi gì, chưa gửi
+sacnet video render . --comp Tap14 --license free -o tap14.mp4
 sacnet video status                            # các video gần đây
 sacnet video status <mã> -o tap14.mp4          # tải lại video đã xong
 sacnet video cancel <mã>
@@ -64,7 +64,8 @@ sacnet video cancel <mã>
 
 - Không gửi `node_modules`, `.git`, `out/`, video cũ và các file khoá như `.env`, `*.pem`. Bỏ thêm bằng
   `--exclude <đường-dẫn>`, dùng được nhiều lần.
-- Project có tiếng thì phải chọn `--audio <file>` (một file cho cả video) hoặc `--no-audio`.
+- Video lấy đủ tiếng như Remotion: nhiều file, âm lượng, tiếng của video chèn vào. `--audio <file>` thay toàn bộ
+  bằng một file, `--no-audio` bỏ tiếng.
 - `--license` là licence Remotion **của bạn**: `free` cho cá nhân, công ty tối đa 3 người và tổ chức phi lợi nhuận, `company` nếu đã mua
   Company License, kèm key trong biến môi trường `REMOTION_LICENSE_KEY`. Key chỉ dùng để báo lượt render cho
   Remotion, được mã hoá và xoá sau khi báo, chậm nhất 7 ngày sau khi render xong. Điều kiện: https://remotion.dev/license.

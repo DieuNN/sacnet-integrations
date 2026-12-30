@@ -5,7 +5,7 @@ description: Render project Remotion (video viết bằng React, Three.js, canva
 
 # Render video Remotion với Sắc Nét
 
-Tính năng đang thử kín và miễn phí, mỗi tài khoản một video một lúc. Cần CLI bản 0.3.0 trở lên
+Tính năng đang thử kín và miễn phí, mỗi tài khoản một video một lúc. Cần CLI bản 0.4.0 trở lên
 (`sacnet --version`): `npm install -g @dieunn/sacnet`. Chưa có API key thì bảo người dùng tự chạy
 `sacnet login`, không bảo họ dán key vào khung chat.
 
@@ -18,28 +18,15 @@ không hỏi lại. Chưa được đồng ý thì không gửi.
 
 ## 2. Xem tiếng
 
-Tìm `<Audio>` trong composition đó. Video nhận **một** file tiếng, và file này **thay toàn bộ** tiếng
-trong mã: `volume`, `loop`, điểm bắt đầu và các `<Audio>` khác đều không còn tác dụng. Không cần gỡ
-thẻ `<Audio>`. CLI không cảnh báo khi có tiếng bị bỏ, nên phải tự đọc mã.
+Mặc định video có đủ tiếng như khi render bằng Remotion: mọi `<Audio>`, âm lượng, điểm bắt đầu, và tiếng
+của video chèn vào. Không cần cờ nào, không cần trộn trước.
 
-- Không có tiếng: không cần cờ nào.
-- Một file, phát từ đầu tới cuối, không chỉnh gì: `--audio public/voice.wav`.
-- Còn lại: để người dùng chọn giữa trộn thành một file, chỉ giữ một file (nói rõ mất gì), hoặc video câm
-  (`--no-audio`). Trộn thì làm giúp họ được, ra file mới trong `public/`, giữ đúng âm lượng và thời điểm
-  trong mã, dài đúng bằng video. Ví dụ giọng đọc cộng nhạc nền lặp ở mức 20%, video 60 giây:
-
-  ```bash
-  ffmpeg -n -i public/voice.wav -stream_loop -1 -i public/nhac.mp3 -filter_complex \
-    "[0:a]apad[a];[1:a]volume=0.2[b];[a][b]amix=inputs=2:normalize=0" -t 60 -ar 48000 public/tieng-tron.wav
-  ```
-
-  Giữ các file tiếng gốc, đừng `--exclude` chúng: mã vẫn trỏ tới nên bỏ đi có thể làm hỏng render.
-  Máy không có `ffmpeg` thì hỏi người dùng muốn cài hay tự đưa file đã trộn.
+- Chỉ dùng `--audio <file>` khi người dùng muốn **thay toàn bộ** tiếng trong mã bằng một file.
+- Chỉ dùng `--no-audio` khi họ muốn video câm.
 
 ## 3. Xem trước
 
-`sacnet video render . --comp <id> --no-audio --dry-run` không gửi gì đi. Chưa chốt tiếng thì cứ để
-`--no-audio`. Từ kết quả:
+`sacnet video render . --comp <id> --dry-run` không gửi gì đi. Từ kết quả:
 
 - **Tài liệu riêng.** `.env` và file khoá được tự bỏ, tài liệu khác thì không và CLI không nhắc. Xem
   danh sách file (`--json`: JSON ở stdout, câu chữ ở stderr), thấy hợp đồng, dữ liệu khách, kịch bản nháp hay thư mục nặng mà video không
@@ -57,21 +44,21 @@ thẻ `<Audio>`. CLI không cảnh báo khi có tiếng bị bỏ, nên phải t
 ## 4. Hỏi người dùng, một lần
 
 - Composition nào, nếu chưa rõ.
-- Cách xử lý tiếng, font và nền, nếu có vướng. Chỉ sửa project khi họ đồng ý.
+- Cách xử lý font và nền, nếu có vướng. Chỉ sửa project khi họ đồng ý.
 - Đồng ý gửi: bao nhiêu file, nặng bao nhiêu (số trong bản xem trước là trước khi nén), đã bỏ ra những gì.
-  Sẽ thêm file tiếng trộn hay font thì nói trước. Họ đã nhờ trộn thì file trộn coi như đã được đồng ý.
+  Sẽ thêm font thì nói trước.
 - **Licence Remotion.** `free`: cá nhân, công ty tối đa 3 người, tổ chức phi lợi nhuận. `company`: công ty
   lớn hơn, đã mua Company License. Điều kiện: https://remotion.dev/license. **Không tự chọn thay**, kể cả
   khi đoán được: đây là lời khai của họ với Remotion. `company` thì họ tự đặt key vào biến môi trường
   `REMOTION_LICENSE_KEY`; không bảo họ dán key vào khung chat, không ghi key vào lệnh hay file.
-- Lần đầu với project này thì đề nghị thử 10 giây đầu (`--seconds 10`, không cần cắt file tiếng).
+- Lần đầu với project này thì đề nghị thử 10 giây đầu (`--seconds 10`).
 
 ## 5. Gửi
 
 Nếu vừa sửa project thì xem trước lại với đúng các cờ sẽ gửi; có file ngoài phần người dùng đã đồng ý
 thì hỏi lại. Dùng lại **đủ** các cờ `--exclude` ở bước 3; quên là gửi nhầm tài liệu riêng.
 
-`sacnet video render . --comp <id> --audio <file> --exclude <đường-dẫn> --license <free|company> --no-wait --json`
+`sacnet video render . --comp <id> --exclude <đường-dẫn> --license <free|company> --no-wait --json`
 
 Bản thử thì thêm `--seconds 10`. Mã video nằm ở `job.id`. Mạng chậm thì gửi lâu, nên chạy nền. Đã có mã thì **không gửi lại**.
 
@@ -96,8 +83,8 @@ hỏi lại licence.
 Có `--json` thì lỗi cũng là JSON trên stdout, mã thoát 1.
 
 - `job.status` là `failed`: đọc `job.error.message` và `job.error.log`. Mã `project`, `install`, `bundle`,
-  `composition`, `render`, `check` là lỗi từ project: tìm nguyên nhân trong log, sửa khi người dùng đồng ý rồi mới
-  gửi lại. Mã khác là lỗi phía Sắc Nét: gửi lại một lần, vẫn hỏng thì báo người dùng kèm mã video.
+  `composition`, `render`, `audio`, `check` là lỗi từ project: tìm nguyên nhân trong log, sửa khi người dùng đồng ý rồi mới
+  gửi lại. `version` là chưa hỗ trợ bản Remotion đó: làm theo `message`. Mã khác là lỗi phía Sắc Nét: gửi lại một lần, vẫn hỏng thì báo người dùng kèm mã video.
 - `check` nghĩa là đã render xong nhưng video không đạt nên không có file để xem. Log "đen liền 10.0s từ
   giây 0.0" thường do thiếu nền (xem bước 3); "thiếu tiếng" hay sai số khung thì xem lại tiếng và độ dài.
 - "Đang có video chưa xong": đợi video đó. Chỉ `sacnet video cancel <mã>` khi người dùng bảo huỷ.
