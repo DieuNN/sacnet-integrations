@@ -100,9 +100,11 @@ export function largestDirs(files, count = 5) {
 }
 
 const FONTS =
-  "Segoe UI|Arial|Calibri|Cambria|Candara|Consolas|Constantia|Corbel|Tahoma|Verdana|Georgia|Trebuchet MS|Impact|Comic Sans MS|Times New Roman|Courier New|Helvetica Neue|Helvetica|SF Pro|Menlo|Monaco|Avenir";
+  "Segoe UI|Segoe UI Emoji|Segoe Print|Apple Color Emoji|Arial|Arial Black|Calibri|Cambria|Candara|Consolas|Constantia|Corbel|Tahoma|Verdana|Georgia|Trebuchet MS|Impact|Comic Sans MS|Times New Roman|Courier New|Helvetica Neue|Helvetica|SF Pro|Menlo|Monaco|Avenir";
 /** Tên font đứng đầu danh sách: sau dấu nháy, dấu hai chấm, hoặc cỡ chữ của canvas; không tính font dự phòng sau dấu phẩy. */
-const FONT_USE = new RegExp(`(?<!,\\s*["']?)(?:["'\`]|font-family:\\s*|\\dpx\\s+["']?)(${FONTS})(?=["'\`,;}\\s])`, "gi");
+// Tên dài xét trước, để "Arial Black" không bị nhận thành "Arial".
+const FONT_NAMES = FONTS.split("|").sort((a, b) => b.length - a.length).join("|");
+const FONT_USE = new RegExp(`(?<!,\\s*["']?)(?:["'\`]|font-family:\\s*|\\dpx\\s+["']?)(${FONT_NAMES})(?=["'\`,;}\\s])`, "gi");
 
 /**
  * Đọc mã nguồn để bắt những thứ sẽ hỏng khi render trên máy khác. Chỉ đoán theo chữ trong file,
@@ -165,7 +167,10 @@ export async function inspectProject(files) {
   }
   const missing = FONTS.split("|").filter((n) => fonts.has(n.toLowerCase()) && !embedded.has(n.toLowerCase()));
   if (missing.length) {
-    warnings.push(`Project dùng font cài sẵn trên máy (${missing.join(", ")}). Máy render không có nên chữ sẽ khác; hãy để file font trong public/ và nạp bằng @remotion/fonts.`);
+    warnings.push(
+      `Project dùng font cài sẵn trên máy (${missing.join(", ")}). Máy render thay bằng font khác gần giống nên chữ và emoji có thể khác bản trên máy bạn. ` +
+        "Muốn giống hệt, hãy dùng font được phép chia sẻ như Be Vietnam Pro hoặc Inter, để file trong public/ và nạp bằng @remotion/fonts. Đừng chép font của Windows hay macOS vào project.",
+    );
   }
   const empty = files.filter((f) => f.size === 0 && MEDIA.test(f.path)).map((f) => f.path);
   if (empty.length) warnings.push(`File rỗng: ${empty.slice(0, 5).join(", ")}${empty.length > 5 ? "…" : ""}.`);
